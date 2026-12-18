@@ -14,7 +14,7 @@ Use Node 24+ with npm. Run npm ci and npm run dev. The Vite plugin uses Node's T
 
 ## Use a component
 
-Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.2.0.tgz.
+Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.3.0.tgz.
 
 ```tsx
 import { PrismKnot } from 'forma-3d-components'
@@ -48,6 +48,14 @@ export default function Landing() {
 Backgrounds use Canvas 2D or WebGL shaders. The rendering layer ignores pointer events and listens on the wrapper for passive movement. Reduced motion and disabled mobile animation produce a still frame. Hidden tabs and offscreen surfaces stop scheduling frames. A CSS gradient remains when rendering is unavailable. Parent height requires a parent with a defined height.
 
 Add a renderer in src/backgrounds/effects and register it in src/backgrounds/registry.ts. Use the paint or shader helper and keep rendering code self-contained for portable exports.
+
+## Scene tools and CLI
+
+Open #playground or #hero-builder. Stack up to five backgrounds from bottom to top, configure each layer, and preview a complete scene. The standalone TSX option includes renderers. JSX, Next.js and Tailwind variants import from the local package. Share links contain your configuration in the URL fragment. Preview links are inert in the editor.
+
+Build the package with npm run library. After installing the tarball in your application, run npx forma list or npx forma add PrismKnot. The CLI copies a standalone .tsx file into src/components/forma by default and refuses to overwrite existing files. Three.js designs require three and @types/three. The background wrappers and UI effects use React alone.
+
+The Performance panel reports render rates by canvas. Three.js values come from renderer.info. Generated source sizes are UTF-8 byte counts before bundling. The device controls resize the preview without emulating touch hardware.
 
 ## Editor and rendering
 

@@ -261,7 +261,7 @@ export default function App() {
               resulting file in your project.
             </p>
             <pre>
-              {"npm run library\\nnpm install ./forma-3d-components-0.2.0.tgz".replace(
+              {"npm run library\\nnpm install ./forma-3d-components-0.3.0.tgz".replace(
                 "\\n",
                 "\n",
               )}

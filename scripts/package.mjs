@@ -50,6 +50,23 @@ try {
     writeFileSync(temp + "/" + id + ".tsx", code);
     index.push("export {default as " + id + '} from "./' + id + '.js";');
   }
+  for (const file of readdirSync("src/effects").filter((f) =>
+    f.endsWith(".tsx"),
+  )) {
+    const id = file.slice(0, -4);
+    writeFileSync(temp + "/" + file, read("src/effects/" + file));
+    index.push("export {default as " + id + '} from "./' + id + '.js";');
+  }
+  mkdirSync(output + "/components", { recursive: true });
+  for (const file of readdirSync(temp)) {
+    writeFileSync(
+      output + "/components/" + file.replace(/\.ts$/, ".tsx"),
+      read(temp + "/" + file),
+    );
+  }
+  writeFileSync(output + "/forma.mjs", read("scripts/forma.mjs"), {
+    mode: 0o755,
+  });
   writeFileSync(temp + "/index.ts", '"use client";\n' + index.join("\n"));
   execFileSync(
     process.execPath,
@@ -77,7 +94,8 @@ try {
     output + "/package.json",
     JSON.stringify({
       name: "forma-3d-components",
-      version: "0.2.0",
+      version: "0.3.0",
+      bin: { forma: "./forma.mjs" },
       type: "module",
       sideEffects: false,
       main: "./index.js",
