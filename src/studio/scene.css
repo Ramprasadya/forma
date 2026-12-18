@@ -1,0 +1,231 @@
+.fm-scene {
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: #090b15;
+  color: var(--fm-color);
+  font-family: Inter, "Segoe UI", sans-serif;
+  width: 100%;
+}
+.fm-layer,
+.fm-cursor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fm-cursor {
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    var(--fm-accent),
+    transparent 25%
+  );
+  opacity: 0;
+  transition: opacity 0.4s;
+  mix-blend-mode: screen;
+}
+.fm-scene:hover .fm-cursor {
+  opacity: 0.25;
+}
+.fm-cursor.Trail {
+  background: none;
+}
+.fm-cursor.Trail i {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--fm-accent);
+  transform: translate(-50%, -50%);
+}
+.fm-grid {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding: 5%;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.fm-grid.right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.fm-grid.center {
+  justify-content: center;
+  text-align: center;
+}
+.fm-model {
+  position: relative;
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+  pointer-events: auto;
+}
+.fm-grid.center .fm-model,
+.fm-model:only-child {
+  position: absolute;
+  inset: 0;
+}
+.fm-grid.center .fm-model:not(:only-child) {
+  opacity: 0.5;
+}
+.fm-copy {
+  position: relative;
+  flex: 1.2;
+  min-width: 0;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+.fm-scene .fm-copy h1 {
+  color: inherit;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  font-size: clamp(28px, 6.2cqw, 104px);
+  font-weight: 700;
+  margin: 0;
+  text-wrap: balance;
+  animation-duration: var(--period);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+.fm-copy p {
+  color: inherit;
+  opacity: 0.85;
+  line-height: 1.6;
+  font-size: clamp(14px, 1.75cqw, 23px);
+  margin: 1.3em 0;
+}
+.fm-copy a {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+  padding: 0.86em 1.55em;
+  font-weight: 650;
+  background: var(--fm-accent);
+  color: #101016;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: clamp(13px, 1.45cqw, 18px);
+  transition: transform 0.2s;
+}
+.fm-copy a:hover {
+  transform: translateY(-3px);
+}
+.fm-copy a.Outline {
+  background: transparent;
+  border: 1px solid var(--fm-accent);
+  color: var(--fm-accent);
+}
+.fm-copy a.Pill {
+  border-radius: 99px;
+}
+.fm-copy a.Glow {
+  box-shadow: 0 0 32px color-mix(in srgb, var(--fm-accent), transparent 50%);
+}
+.fm-scene .Magnetic a,
+.fm-copy h1.Magnetic {
+  transform: translate(var(--dx, 0), var(--dy, 0));
+}
+@container (max-width:540px) {
+  .fm-grid:not(.center) {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .fm-copy {
+    flex: 0;
+  }
+  .fm-model {
+    width: 100%;
+    max-height: 55%;
+  }
+  .fm-scene .fm-copy h1 {
+    font-size: 9cqw;
+  }
+}
+@keyframes fmFloat {
+  50% {
+    transform: translateY(-0.12em);
+  }
+}
+@keyframes fmBreathe {
+  50% {
+    transform: scale(0.93);
+  }
+}
+@keyframes fmPulse {
+  50% {
+    text-shadow: 0 0 0.45em var(--fm-accent);
+  }
+}
+@keyframes fmElastic {
+  40% {
+    transform: scale(1.05, 0.92);
+  }
+  55% {
+    transform: scale(0.96, 1.07);
+  }
+}
+@keyframes fmOrbit {
+  0% {
+    transform: rotate(0) translateX(0.08em) rotate(0);
+  }
+  100% {
+    transform: rotate(360deg) translateX(0.08em) rotate(-360deg);
+  }
+}
+@keyframes fmExplode {
+  50% {
+    letter-spacing: 0.05em;
+    text-shadow: 0 0.22em 0.2em var(--fm-accent);
+  }
+}
+@keyframes fmMorph {
+  50% {
+    transform: skewX(-10deg);
+    color: var(--fm-accent);
+  }
+}
+@keyframes fmGlitch {
+  44%,
+  53% {
+    text-shadow: none;
+  }
+  46%,
+  50% {
+    text-shadow:
+      0.055em 0 #f36,
+      -0.055em 0 cyan;
+  }
+}
+@keyframes fmRipple {
+  50% {
+    transform: rotate(-2deg) skewY(4deg);
+  }
+}
+@keyframes fmDissolve {
+  50% {
+    opacity: 0.4;
+    filter: blur(3px);
+  }
+}
+@keyframes fmScatter {
+  50% {
+    text-shadow:
+      -0.14em 0.16em 0.04em #fffa,
+      0.2em -0.14em 0.1em var(--fm-accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-copy h1 {
+    animation: none !important;
+    transform: none !important;
+  }
+  .fm-cursor {
+    display: none;
+  }
+}

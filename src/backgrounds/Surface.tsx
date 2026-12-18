@@ -163,7 +163,8 @@ export function Surface({
     document.addEventListener("visibilitychange", sync, listen);
     mobile.addEventListener("change", sync, listen);
     reduced.addEventListener("change", sync, listen);
-    el.addEventListener(
+    const pointerHost = el.closest<HTMLElement>(".fm-scene") ?? el;
+    pointerHost.addEventListener(
       "pointermove",
       (e) => {
         if (
@@ -181,7 +182,7 @@ export function Surface({
       },
       listen,
     );
-    el.addEventListener(
+    pointerHost.addEventListener(
       "pointerleave",
       () => {
         target = 0;
