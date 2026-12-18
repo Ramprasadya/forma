@@ -16,11 +16,17 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   void group;
   for (let i = 0; i < 40; i++)
     add(
-      new THREE.TorusGeometry(1, 0.012, 8, 128),
+      new THREE.TorusGeometry(
+        1,
+        0.012,
+        Math.max(6, Math.round(8 * detail)),
+        Math.round(128 * detail),
+      ),
       0,
       0,
       0,

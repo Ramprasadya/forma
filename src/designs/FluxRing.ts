@@ -16,11 +16,16 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   for (let i = 0; i < 68; i++) {
     const a = (i * Math.PI) / 34;
     add(
-      new THREE.SphereGeometry(1, 48, 32),
+      new THREE.SphereGeometry(
+        1,
+        Math.round(48 * detail),
+        Math.round(32 * detail),
+      ),
       Math.cos(a),
       Math.sin(a),
       0,

@@ -16,10 +16,16 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   void group;
   add(
-    new THREE.TorusKnotGeometry(1, 0.405, 320, 80),
+    new THREE.TorusKnotGeometry(
+      1,
+      0.405,
+      Math.max(6, Math.round(320 * detail)),
+      Math.round(80 * detail),
+    ),
     0,
     0,
     0,

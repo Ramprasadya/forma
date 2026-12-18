@@ -16,6 +16,7 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Rotate the middle slice and bevel the edges of each individual block.
   for (let layer = -1; layer <= 1; layer++) {
@@ -25,7 +26,13 @@ export function build(
         const x = col * Math.cos(turn) + row * Math.sin(turn);
         const z = row * Math.cos(turn) - col * Math.sin(turn);
         add(
-          new RoundedBoxGeometry(0.94, 0.94, 0.94, 4, 0.21),
+          new RoundedBoxGeometry(
+            0.94,
+            0.94,
+            0.94,
+            Math.round(4 * detail),
+            0.21,
+          ),
           x,
           layer,
           z,

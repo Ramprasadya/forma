@@ -16,6 +16,7 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // A braided bundle following a trefoil centerline.
   class Strand extends THREE.Curve<THREE.Vector3> {
@@ -40,7 +41,7 @@ export function build(
     add(
       new THREE.TubeGeometry(
         new Strand((i * Math.PI * 2) / 7),
-        360,
+        Math.round(360 * detail),
         0.083,
         16,
         true,

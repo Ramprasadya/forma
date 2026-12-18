@@ -16,6 +16,7 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Nested astronomy rings with a graduated equator.
   for (let i = 0; i < 4; i++) {
@@ -23,7 +24,12 @@ export function build(
     const axis = new THREE.Euler(0.22 + i * 0.63, 0.35 + i * 0.53, i * 0.37);
     for (const edge of [-1, 1]) {
       const ring = add(
-        new THREE.TorusGeometry(r + edge * 0.035, 0.022, 12, 180),
+        new THREE.TorusGeometry(
+          r + edge * 0.035,
+          0.022,
+          Math.max(6, Math.round(12 * detail)),
+          Math.round(180 * detail),
+        ),
         0,
         0,
         0,
@@ -50,16 +56,34 @@ export function build(
       .applyAxisAngle(new THREE.Vector3(0, 0, 1), 2.1 * i + 0.55)
       .applyEuler(axis);
     add(
-      new THREE.SphereGeometry(0.115, 32, 20),
+      new THREE.SphereGeometry(
+        0.115,
+        Math.round(32 * detail),
+        Math.round(20 * detail),
+      ),
       satellite.x,
       satellite.y,
       satellite.z,
     );
   }
-  add(new THREE.SphereGeometry(0.45, 80, 48), 0, 0, 0);
+  add(
+    new THREE.SphereGeometry(
+      0.45,
+      Math.round(80 * detail),
+      Math.round(48 * detail),
+    ),
+    0,
+    0,
+    0,
+  );
   for (let i = -1; i <= 1; i++)
     add(
-      new THREE.TorusGeometry(0.526, 0.012, 12, 128),
+      new THREE.TorusGeometry(
+        0.526,
+        0.012,
+        Math.max(6, Math.round(12 * detail)),
+        Math.round(128 * detail),
+      ),
       0,
       0,
       0,

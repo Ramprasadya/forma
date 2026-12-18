@@ -16,9 +16,10 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Grow a ribbed shell along a logarithmic spiral.
-  const segments = 640,
+  const segments = Math.round(640 * detail),
     sides = 72;
   const points = [],
     faces = [];

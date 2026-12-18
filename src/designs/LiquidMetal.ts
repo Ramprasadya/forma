@@ -16,9 +16,14 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Smoothly warp a closed surface. Nearby droplets follow the same silhouette.
-  const shape = new THREE.SphereGeometry(1, 224, 144);
+  const shape = new THREE.SphereGeometry(
+    1,
+    Math.round(224 * detail),
+    Math.round(144 * detail),
+  );
   const p = shape.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -40,7 +45,16 @@ export function build(
     [-1.06, 0.69, 0.48, 0.054],
     [0.84, -0.87, 0.64, 0.065],
   ]) {
-    add(new THREE.SphereGeometry(r, 40, 24), x, y, z);
+    add(
+      new THREE.SphereGeometry(
+        r,
+        Math.round(40 * detail),
+        Math.round(24 * detail),
+      ),
+      x,
+      y,
+      z,
+    );
   }
   group.rotation.z = 0.27;
 }

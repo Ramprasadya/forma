@@ -16,6 +16,7 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Curled petals overlap in three concentric whorls.
   for (let layer = 0; layer < 3; layer++) {
@@ -23,7 +24,11 @@ export function build(
       scale = 1 - layer * 0.265;
     for (let i = 0; i < count; i++) {
       const angle = (i * 2 * Math.PI) / count + layer * 0.35;
-      const petal = new THREE.SphereGeometry(1, 40, 28);
+      const petal = new THREE.SphereGeometry(
+        1,
+        Math.round(40 * detail),
+        Math.round(28 * detail),
+      );
       const p = petal.attributes.position;
       for (let j = 0; j < p.count; j++) {
         const x = p.getX(j),
@@ -37,6 +42,15 @@ export function build(
       add(petal, 0, 0, layer * 0.29, 0, 0, angle, scale, scale, scale);
     }
   }
-  add(new THREE.SphereGeometry(0.21, 48, 32), 0, 0, 0.77);
+  add(
+    new THREE.SphereGeometry(
+      0.21,
+      Math.round(48 * detail),
+      Math.round(32 * detail),
+    ),
+    0,
+    0,
+    0.77,
+  );
   group.rotation.set(0.47, -0.19, 0.18);
 }

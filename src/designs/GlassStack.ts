@@ -16,12 +16,13 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   // Offset polished plates around a central spindle.
   for (let i = -3; i <= 3; i++) {
     const turn = i * 0.22;
     add(
-      new RoundedBoxGeometry(2.25, 0.22, 2.25, 5, 0.105),
+      new RoundedBoxGeometry(2.25, 0.22, 2.25, Math.round(5 * detail), 0.105),
       0,
       i * 0.31,
       0,
@@ -38,13 +39,33 @@ export function build(
   }
   for (const radius of [0.4, 0.47, 0.77]) {
     add(
-      new THREE.TorusGeometry(radius, 0.015, 12, 96),
+      new THREE.TorusGeometry(
+        radius,
+        0.015,
+        Math.max(6, Math.round(12 * detail)),
+        Math.round(96 * detail),
+      ),
       0,
       1.04,
       0,
       Math.PI / 2,
     );
   }
-  add(new THREE.SphereGeometry(0.35, 64, 32), 0, 1.04, 0, 0, 0, 0, 1, 0.43, 1);
+  add(
+    new THREE.SphereGeometry(
+      0.35,
+      Math.round(64 * detail),
+      Math.round(32 * detail),
+    ),
+    0,
+    1.04,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0.43,
+    1,
+  );
   group.rotation.set(0.49, 0.11, -0.13);
 }

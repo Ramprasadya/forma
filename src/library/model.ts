@@ -1,4 +1,4 @@
-import * as T from "three";
+﻿import * as T from "three";
 type Add = (
   geometry: T.BufferGeometry,
   x: number,
@@ -13,7 +13,7 @@ type Add = (
 ) => T.Mesh;
 export type Design = {
   palette: string[];
-  build: (group: T.Group, add: Add) => void;
+  build: (group: T.Group, add: Add, detail?: number) => void;
 };
 
 // A virtual studio with a broad key, a narrow strip and a cool backlight.
@@ -155,7 +155,12 @@ function bakeVisibility(root: T.Group) {
     }
   }
 }
-export function makeModel(design: Design, material: T.Material) {
+export function makeModel(
+  design: Design,
+  material: T.Material,
+  bake = true,
+  detail = 1,
+) {
   const group = new T.Group();
   design.build(
     group,
@@ -167,6 +172,7 @@ export function makeModel(design: Design, material: T.Material) {
       group.add(mesh);
       return mesh;
     },
+    detail,
   );
   const bounds = new T.Box3().setFromObject(group, true);
   const root = new T.Group();
@@ -175,6 +181,6 @@ export function makeModel(design: Design, material: T.Material) {
   const size = bounds.getSize(new T.Vector3());
   root.scale.setScalar(1.64 / Math.max(size.x, size.y));
   root.updateMatrixWorld();
-  bakeVisibility(root);
+  if (bake) bakeVisibility(root);
   return root;
 }

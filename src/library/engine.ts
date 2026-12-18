@@ -1,0 +1,368 @@
+﻿import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { makeModel, finish, type Design } from "./model";
+import type { Settings } from "./settings";
+import { animator } from "./motion";
+
+export function mount(
+  host: HTMLElement,
+  design: Design,
+  id: string,
+  options: Settings,
+  external?: T.WebGLRenderer,
+) {
+  const renderer =
+    external ?? new T.WebGLRenderer({ alpha: true, antialias: true });
+  const canvas = renderer.domElement;
+  if (!external) host.append(canvas);
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
+  camera.position.z = 5;
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.085;
+  controls.minZoom = 0.55;
+  controls.maxZoom = 2.5;
+  const room = new RoomEnvironment(),
+    pmrem = new T.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(room, 0.035);
+  scene.environment = env.texture;
+  room.dispose();
+  pmrem.dispose();
+  const key = new T.DirectionalLight(),
+    rim = new T.DirectionalLight(),
+    ambient = new T.AmbientLight();
+  rim.position.set(-4, 2, -4);
+  scene.add(key, rim, ambient);
+  const data = new Uint8Array(256 * 256 * 4);
+  const map = new T.DataTexture(data, 256, 256);
+  map.colorSpace = T.SRGBColorSpace;
+  map.magFilter = T.LinearFilter;
+  const studio = new T.MeshMatcapMaterial({ matcap: map });
+  const physical = new T.MeshPhysicalMaterial();
+  const dust = new T.PointsMaterial({ size: 0.012, transparent: true });
+  const uniforms = {
+    clock: { value: 0 },
+    strength: { value: 0 },
+    pointer: { value: new T.Vector3() },
+    effect: { value: 0 },
+    tint: { value: new T.Color() },
+    mixHue: { value: 0 },
+  };
+  for (const material of [studio, physical]) {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader =
+        "uniform float clock, strength; uniform vec3 pointer;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `
+ #include <begin_vertex>
+ vec3 viewP=(modelViewMatrix*vec4(position,1.)).xyz;
+ float touch=pointer.z*exp(-6.*dot(viewP.xy-pointer.xy,viewP.xy-pointer.xy));
+ float ripple=sin(position.y*5.+clock*2.)*cos(position.x*4.-clock+position.z*3.);
+ transformed+=normal*(strength*ripple+touch*.095);
+ `,
+        );
+      shader.fragmentShader =
+        "uniform float clock,effect,mixHue; uniform vec3 tint;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+ float fres=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+ outgoingLight+=tint*fres*.17;
+ if(effect>0.5) outgoingLight=tint*(.15+2.4*fres+(effect<1.5?.45*sin(gl_FragCoord.y*1.6+clock*5.):0.));
+ outgoingLight=mix(outgoingLight,outgoingLight.gbr,mixHue);
+ #include <opaque_fragment>
+ `,
+        );
+    };
+  }
+  let o = options;
+  const root = makeModel(design, studio, false, o.segments);
+  root.userData.unit = root.scale.x * 0.89;
+  const animate = animator(root, id);
+  scene.add(root);
+  const points: T.Points[] = [];
+  root.traverse((m) => {
+    if (m instanceof T.Mesh) points.push(new T.Points(m.geometry, dust));
+  });
+  let j = 0;
+  for (const mesh of root.children[0].children.slice()) mesh.add(points[j++]);
+  const target = new T.Vector3(),
+    mouse = new T.Vector3();
+  let t = 0,
+    last = 0,
+    frame = 0,
+    visible = false,
+    dirty = true,
+    drag = 0,
+    start = 0,
+    held = false,
+    stretch = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let explicit = false;
+  const abort = new AbortController(),
+    listener = { signal: abort.signal };
+  function request() {
+    dirty = true;
+    if (!frame && visible && !document.hidden)
+      frame = requestAnimationFrame(draw);
+  }
+  function reset() {
+    controls.reset();
+    controls.update();
+    t = 0;
+    target.setScalar(0);
+    mouse.setScalar(0);
+    stretch = drag = 0;
+    request();
+  }
+  function move(e: PointerEvent) {
+    if (!o.interactive) return;
+    const rect = canvas.getBoundingClientRect();
+    const s = Math.min(rect.width, rect.height) * camera.zoom;
+    target
+      .set(
+        (2 * (e.clientX - rect.left) - rect.width) / s,
+        (rect.height - 2 * (e.clientY - rect.top)) / s,
+        1,
+      )
+      .multiplyScalar(o.sensitivity);
+    if (held) stretch = Math.min(1, Math.abs(e.clientY - start) / 150);
+    request();
+  }
+  canvas.addEventListener("pointermove", move, listener);
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      held = true;
+      start = e.clientY;
+      move(e);
+    },
+    listener,
+  );
+  canvas.addEventListener(
+    "pointerleave",
+    () => {
+      target.setScalar(0);
+      request();
+    },
+    listener,
+  );
+  window.addEventListener(
+    "pointerup",
+    () => {
+      held = false;
+      stretch = 0;
+      request();
+    },
+    listener,
+  );
+  canvas.addEventListener("dblclick", reset, listener);
+  controls.addEventListener("change", request);
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (o.animation === "Scroll") request();
+    },
+    listener,
+  );
+  function size() {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h) return;
+    const m = Math.min(w, h);
+    Object.assign(camera, {
+      left: -w / m,
+      right: w / m,
+      top: h / m,
+      bottom: -h / m,
+    });
+    camera.updateProjectionMatrix();
+    if (!external) {
+      renderer.setPixelRatio(
+        Math.min(devicePixelRatio, 2, Math.sqrt(1800000 / (w * h))),
+      );
+      renderer.setSize(w, h);
+    }
+    request();
+  }
+  const resize = new ResizeObserver(size);
+  resize.observe(host);
+  function visibility() {
+    if (document.hidden || !visible) {
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+    } else request();
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    visibility();
+  });
+  observer.observe(host);
+  document.addEventListener("visibilitychange", visibility, listener);
+  reduced.addEventListener("change", request, listener);
+  let paletteKey = "";
+  function update(next: Settings) {
+    if (!o.playing && next.playing) explicit = true;
+    o = next;
+    controls.enabled = o.enableDrag && o.interactive;
+    if (!o.interactive) target.setScalar(0);
+    scene.background =
+      o.background === "transparent" ? null : new T.Color(o.background);
+    scene.environmentRotation.y =
+      o.environment === "Sunset" ? 2.5 : o.environment === "Cool" ? 1 : 0;
+    ambient.intensity = o.ambient;
+    key.position.set(o.lightX, o.lightY, o.lightZ);
+    key.intensity = 2.3;
+    rim.intensity = 2.5 * o.reflection;
+    rim.color.set(
+      o.environment === "Sunset"
+        ? "#ff9045"
+        : o.environment === "Cool"
+          ? "#80abff"
+          : o.secondary,
+    );
+    const kind = o.material,
+      glass = kind === "Glass" || kind === "Crystal";
+    const mat = kind === "Studio" ? studio : physical;
+    if (mat === studio && paletteKey !== o.color + o.secondary) {
+      const stops = [...design.palette];
+      stops[3] = o.color.slice(1);
+      stops[5] = o.secondary.slice(1);
+      const shade = finish(stops);
+      for (let i = 0; i < 65536; i++)
+        data.set(
+          [
+            ...shade((i % 256) / 127.5 - 1, Math.floor(i / 256) / 127.5 - 1),
+            255,
+          ],
+          4 * i,
+        );
+      map.needsUpdate = true;
+      paletteKey = o.color + o.secondary;
+    }
+    mat.wireframe = o.wireframe || kind === "Wireframe";
+    mat.opacity = o.opacity * (kind === "X-ray" ? 0.65 : 1);
+    mat.transparent = mat.opacity < 1;
+    mat.depthWrite = !mat.transparent;
+    physical.color.set(o.color);
+    physical.metalness = glass ? 0 : o.metalness;
+    physical.roughness = o.roughness;
+    physical.transmission = glass ? o.transmission : 0;
+    physical.thickness = kind === "Crystal" ? 1.25 : 0.48;
+    physical.ior = kind === "Crystal" ? 2.1 : 1.48;
+    physical.iridescence = kind === "Iridescent" ? 1 : 0;
+    physical.envMapIntensity = o.reflection;
+    physical.emissive.set(o.secondary);
+    physical.emissiveIntensity = kind === "Neon" ? 1.7 : 0;
+    mat.needsUpdate = true;
+    studio.color.setScalar(0.35 + 0.32 * o.ambient + 0.2 * o.reflection);
+    uniforms.tint.value.set(o.secondary);
+    uniforms.effect.value =
+      kind === "Holographic" ? 1 : kind === "X-ray" ? 2 : 0;
+    const glow = o.bloom + (kind === "Neon" ? 0.45 : 0);
+    canvas.style.filter = glow
+      ? "drop-shadow(0 0 " + glow * 22 + "px " + o.secondary + ")"
+      : "";
+    host.style.boxShadow =
+      "inset 0 -20px 60px -48px rgba(0,0,0," + o.shadow + ")";
+    dust.color.set(o.secondary);
+    for (const child of root.children[0].children) {
+      const mesh = child as T.Mesh;
+      mesh.material = mat;
+    }
+    request();
+  }
+  function pose() {
+    const mode = o.animation.toLowerCase();
+    const liquid =
+      mode === "liquid" ||
+      o.material === "Liquid metal" ||
+      (mode === "signature" &&
+        ["PrismKnot", "LiquidMetal", "WireOrbit"].includes(id));
+    uniforms.strength.value = liquid ? 0.105 : mode === "morph" ? 0.25 : 0;
+    uniforms.clock.value = t;
+    uniforms.pointer.value.copy(mouse);
+    uniforms.mixHue.value = liquid ? 0.25 * (1 - Math.cos(t)) : 0;
+    animate(o, t, mouse, drag);
+    const particle = mode === "particles" ? (1 - Math.cos(t)) * 0.5 : 0;
+    const mat = o.material === "Studio" ? studio : physical;
+    mat.visible = particle < 0.7;
+    for (const point of points) {
+      point.visible = particle > 0.1;
+      point.scale.setScalar(1 + 0.4 * particle);
+    }
+    dust.opacity = particle;
+  }
+  function draw(now: number) {
+    frame = 0;
+    const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
+    last = now;
+    const running =
+      o.playing && (!reduced.matches || explicit) && o.animation !== "Still";
+    if (running)
+      t =
+        o.animation === "Scroll"
+          ? (scrollY /
+              Math.max(
+                1,
+                document.documentElement.scrollHeight - innerHeight,
+              )) *
+            Math.PI *
+            2 *
+            o.speed *
+            o.direction
+          : t + dt * o.speed * o.direction;
+    const factor = 1 - Math.exp(-dt * 10);
+    mouse.lerp(target, factor);
+    drag += (stretch - drag) * factor;
+    controls.update();
+    if (dirty || running) {
+      pose();
+      renderer.render(scene, camera);
+      dirty = false;
+    }
+    if (
+      (running && o.animation !== "Scroll") ||
+      mouse.distanceToSquared(target) > 0.00001 ||
+      Math.abs(drag - stretch) > 0.001
+    )
+      request();
+  }
+  update(o);
+  size();
+  return {
+    root,
+    update,
+    reset,
+    snapshot() {
+      const bg = scene.background;
+      scene.background = null;
+      renderer.render(scene, camera);
+      const png = canvas.toDataURL();
+      scene.background = bg;
+      request();
+      return png;
+    },
+    dispose() {
+      abort.abort();
+      resize.disconnect();
+      observer.disconnect();
+      controls.dispose();
+      cancelAnimationFrame(frame);
+      root.traverse((obj) => {
+        if (obj instanceof T.Mesh) obj.geometry.dispose();
+      });
+      for (const resource of [map, studio, physical, dust, env])
+        resource.dispose();
+      if (!external) {
+        renderer.dispose();
+        canvas.remove();
+      }
+    },
+  };
+}

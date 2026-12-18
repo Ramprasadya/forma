@@ -16,6 +16,7 @@ export function build(
     sy?: number,
     sz?: number,
   ) => THREE.Mesh,
+  detail = 1,
 ) {
   void group;
   for (let i = 0; i < 14; i++) {
@@ -23,7 +24,11 @@ export function build(
       y = 1 - (2 * (i + 0.5)) / 14,
       r = Math.sqrt(1 - y * y);
     const mesh = add(
-      new THREE.SphereGeometry(1, 48, 40),
+      new THREE.SphereGeometry(
+        1,
+        Math.round(48 * detail),
+        Math.round(40 * detail),
+      ),
       0,
       0,
       0,
