@@ -9,8 +9,16 @@ export function animator(root: T.Group, id: string) {
     q: m.quaternion.clone(),
     s: m.scale.clone(),
   }));
+  const springs = parts.map(() => ({ offset: 0, velocity: 0 }));
   const point = new T.Vector3();
-  return (o: Settings, t: number, mouse: T.Vector3, drag: number) => {
+  return (
+    o: Settings,
+    t: number,
+    mouse: T.Vector3,
+    drag: number,
+    dt = 1 / 60,
+  ) => {
+    root.userData.settling = false;
     const type = o.animation.toLowerCase();
     const action = type === "signature" || type === "scroll" ? id : type;
     const hover = mouse.z;
@@ -44,6 +52,41 @@ export function animator(root: T.Group, id: string) {
         hover *
         Math.exp(-4 * ((point.x - mouse.x) ** 2 + (point.y - mouse.y) ** 2));
       switch (action) {
+        case "LiquidCore":
+          m.rotateY(0.24 * t);
+          break;
+        case "GravitySphere": {
+          const spring = springs[i],
+            goal = (0.32 + Math.sin(i * 17) * 0.13) * hover + near * 0.25;
+          const h = Math.min(dt, 0.035);
+          spring.velocity +=
+            (105 * (goal - spring.offset) - 13 * spring.velocity) * h;
+          spring.offset += spring.velocity * h;
+          if (
+            Math.abs(spring.velocity) + Math.abs(goal - spring.offset) >
+            0.002
+          )
+            root.userData.settling = true;
+          m.position
+            .multiplyScalar(1 + spring.offset + 0.05 * wave)
+            .applyAxisAngle(T.Object3D.DEFAULT_UP, 0.32 * t);
+          break;
+        }
+        case "GlassMorph": {
+          const weights = (m as T.Mesh).morphTargetInfluences!;
+          const cycle = root.userData.shape ?? (((t * 0.35) % 3) + 3) % 3;
+          const k = Math.floor(cycle),
+            mix = T.MathUtils.smoothstep(cycle - k, 0.33, 1);
+          for (let j = 0; j < 2; j++) {
+            const goal =
+              (k === j ? 1 - mix : 0) + ((k + 1) % 3 === j ? mix : 0);
+            weights[j] += (goal - weights[j]) * (1 - Math.exp(-dt * 9));
+            if (Math.abs(goal - weights[j]) > 0.001)
+              root.userData.settling = true;
+          }
+          m.rotateY(t * 0.2);
+          break;
+        }
         case "GlassStack": {
           const layer = Math.min(3, Math.round(p.y / 0.31));
           m.position.y +=

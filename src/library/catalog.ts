@@ -22,6 +22,9 @@ const plain = import.meta.glob<string>(
   { query: "?portable", import: "default", eager: true },
 );
 const entries = [
+  ["LiquidCore", "Liquid", "Liquid chrome"],
+  ["GravitySphere", "Physics", "Ceramic"],
+  ["GlassMorph", "Glass", "Frosted glass"],
   ["LiquidMetal", "Organic", "Mercury"],
   ["PearlShell", "Organic", "Pearl"],
   ["Orrery", "Wireframe", "Brass"],

@@ -127,6 +127,7 @@ export function mount(
  ripple+=.7*perlin2(uvNoise)+.43*simplex2(uvNoise*.8);
  }
  transformed+=normal*(strength*ripple+touch*.095);
+${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=normal*pointer.z*.085*sin(29.*d-clock*8.)*exp(-3.*d);" : ""}
  transformed=mix(transformed,position/max(length(position),.001)*.8,morph);
  `,
         );
@@ -153,6 +154,7 @@ export function mount(
   const batches: { mesh: T.InstancedMesh; parts: T.Mesh[] }[] = [];
   if (
     [
+      "GravitySphere",
       "IceCube",
       "WireOrbit",
       "FluxRing",
@@ -194,6 +196,19 @@ export function mount(
   for (const mesh of root.children[0].children.slice()) mesh.add(points[j++]);
   const target = new T.Vector3(),
     mouse = new T.Vector3();
+  let shape = 0,
+    downX = 0;
+  function cycleShape(e: MouseEvent) {
+    if (
+      id !== "GlassMorph" ||
+      !o.interactive ||
+      Math.hypot(e.clientX - downX, e.clientY - start) > 6
+    )
+      return;
+    shape = (shape + 1) % 3;
+    root.userData.shape = shape;
+    request();
+  }
   let t = 0,
     last = 0,
     frame = 0,
@@ -207,12 +222,15 @@ export function mount(
   let explicit = false;
   const abort = new AbortController(),
     listener = { signal: abort.signal };
+  canvas.addEventListener("click", cycleShape, listener);
   function request() {
     dirty = true;
     if (!frame && visible && !document.hidden)
       frame = requestAnimationFrame(draw);
   }
   function reset() {
+    shape = 0;
+    root.userData.shape = undefined;
     controls.reset();
     controls.update();
     t = 0;
@@ -240,6 +258,7 @@ export function mount(
     "pointerdown",
     (e) => {
       held = true;
+      downX = e.clientX;
       start = e.clientY;
       move(e);
     },
@@ -379,6 +398,7 @@ export function mount(
     }
     request();
   }
+  let delta = 0;
   function pose() {
     const mode = o.animation.toLowerCase();
     const liquid =
@@ -391,7 +411,7 @@ export function mount(
     uniforms.morph.value = mode === "morph" ? 0.32 * (1 - Math.cos(t)) : 0;
     uniforms.pointer.value.copy(mouse);
     uniforms.mixHue.value = liquid ? 0.25 * (1 - Math.cos(t)) : 0;
-    animate(o, t, mouse, drag);
+    animate(o, t, mouse, drag, delta);
     const particle = mode === "particles" ? (1 - Math.cos(t)) * 0.5 : 0;
     const mat = o.material === "Studio" ? studio : physical;
     mat.visible = particle < 0.7;
@@ -415,6 +435,7 @@ export function mount(
     frame = 0;
     const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
     last = now;
+    delta = dt;
     const running =
       o.playing && (!reduced.matches || explicit) && o.animation !== "Still";
     if (running)
@@ -442,6 +463,7 @@ export function mount(
     if (
       (running && o.animation !== "Scroll") ||
       mouse.distanceToSquared(target) > 0.00001 ||
+      root.userData.settling ||
       Math.abs(drag - stretch) > 0.001
     )
       request();

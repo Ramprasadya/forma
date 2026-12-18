@@ -23,6 +23,9 @@ export const motions = [
   "Still",
 ];
 export const signatures: Record<string, string> = {
+  LiquidCore: "Ripples",
+  GravitySphere: "Spring orbit",
+  GlassMorph: "Shape shift",
   GlassStack: "Levitate",
   IceCube: "Scatter",
   Bloom: "Blossom",
@@ -73,6 +76,25 @@ export function initial(id: string, colors: string) {
     twist: 0,
     layers: 1,
     segments: 1,
+    ...(
+      {
+        LiquidCore: {
+          material: "Liquid metal",
+          roughness: 0.115,
+          metalness: 1,
+        },
+        GravitySphere: { material: "Chrome", metalness: 0.18, roughness: 0.23 },
+        GlassMorph: { material: "Glass", roughness: 0.28, transmission: 0.75 },
+      } as Record<
+        string,
+        Partial<{
+          material: string;
+          roughness: number;
+          metalness: number;
+          transmission: number;
+        }>
+      >
+    )[id],
   };
 }
 export type Settings = ReturnType<typeof initial>;

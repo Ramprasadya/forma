@@ -1,5 +1,5 @@
 ﻿import * as T from "three";
-type Add = (
+export type Add = (
   geometry: T.BufferGeometry,
   x: number,
   y: number,

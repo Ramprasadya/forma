@@ -79,8 +79,10 @@ function raster(mesh, depth, pixels, shade) {
       }
   }
 }
-for (const file of readdirSync("src/designs").filter((f) =>
-  f.endsWith(".ts"),
+for (const file of readdirSync("src/designs").filter(
+  (f) =>
+    f.endsWith(".ts") &&
+    (process.argv.length === 2 || process.argv.includes(f.slice(0, -3))),
 )) {
   const design = await import("../src/designs/" + file);
   const root = makeModel(design, new T.MeshBasicMaterial());
