@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node scripts/check-exports.mjs",
-    "thumbnails": "node scripts/previews.mjs"
+    "test": "node scripts/motion.mjs && node scripts/check-exports.mjs",
+    "thumbnails": "node scripts/previews.mjs",
+    "library": "node scripts/package.mjs && npm pack ./dist-library"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
