@@ -61,7 +61,7 @@ export function Extras({
       (favorites ? saved.includes("css-" + name) : category === tab) &&
       name.toLowerCase().includes(query.trim().toLowerCase()),
   );
-  if (favorites && !matches.length) return null;
+  if (!matches.length) return null;
   return (
     <>
       <h2 style={{ margin: "22px 0" }}>{favorites ? "CSS effects" : tab}</h2>

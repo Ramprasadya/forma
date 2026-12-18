@@ -243,7 +243,16 @@ export function Studio({ hero }: { hero: boolean }) {
           </div>
           <div hidden={code} className="work-preview">
             <div ref={area} style={{ width: device || "100%", margin: "auto" }}>
-              <Composition config={c} paused={paused || code} />
+              <div
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("a")) {
+                    e.preventDefault();
+                    say("Preview link ? " + c.href);
+                  }
+                }}
+              >
+                <Composition config={c} paused={paused || code} />
+              </div>
             </div>
           </div>
           {!code && (

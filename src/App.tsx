@@ -16,6 +16,7 @@ import { Composition } from "./studio/Composition";
 import { initialScene } from "./studio/config";
 import "./shell.css";
 import { Gallery } from "./backgrounds/Gallery";
+import { EffectGallery } from "./components/EffectGallery";
 import { Extras } from "./components/Extras";
 const sections = [
   "Home",
@@ -427,9 +428,28 @@ export default function App() {
               suspended={modal !== undefined}
             />
           )}
-          {(onlySaved || (browse && group !== groups[0])) && (
+          {browse && group === "Shaders" && (
+            <Gallery shaders saved={saved} toggle={toggle} query={search} />
+          )}
+          {(onlySaved ||
+            (browse && group !== groups[0] && group !== "Shaders")) && (
+            <EffectGallery
+              group={onlySaved ? "Favorites" : group}
+              saved={saved}
+              toggle={toggle}
+              query={search}
+            />
+          )}
+          {(onlySaved ||
+            (browse && ["Loaders", "Text Animations"].includes(group))) && (
             <Extras
-              tab={onlySaved ? "Favorites" : group}
+              tab={
+                onlySaved
+                  ? "Favorites"
+                  : group === "Text Animations"
+                    ? "Text Effects"
+                    : group
+              }
               saved={saved}
               query={search}
               toggle={toggle}

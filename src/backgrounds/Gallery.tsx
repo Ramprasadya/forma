@@ -106,14 +106,23 @@ export function Gallery({
   saved,
   toggle,
   query,
+  shaders = false,
   favorites = false,
   suspended = false,
-}: Shared & { query: string; favorites?: boolean; suspended?: boolean }) {
+}: Shared & {
+  query: string;
+  shaders?: boolean;
+  favorites?: boolean;
+  suspended?: boolean;
+}) {
   const [filter, select] = useState("All"),
     [hero, show] = useState(false),
     [item, open] = useState<Backdrop>();
   const matches = backgrounds.filter(
     (b) =>
+      (!shaders ||
+        b.tags.includes("Shaders") ||
+        ["BlackHole", "TopographicLines"].includes(b.id)) &&
       (!favorites || saved.includes(b.id)) &&
       (filter === "All" || b.tags.includes(filter)) &&
       [b.id, b.name, ...b.tags]
@@ -129,7 +138,8 @@ export function Gallery({
       ) : (
         <>
           <h1>
-            Backgrounds<em>.</em>
+            {shaders ? "Shader Effects" : "Backgrounds"}
+            <em>.</em>
           </h1>
           <p>
             Try animated backgrounds behind your own content. Copy a React
@@ -137,7 +147,10 @@ export function Gallery({
           </p>
           <div className="filters">
             <div className="choices">
-              {filters.map((v) => (
+              {(shaders
+                ? ["All", "Waves", "Minimal", "Space", "Interactive"]
+                : filters
+              ).map((v) => (
                 <button
                   key={v}
                   aria-pressed={v === filter}
