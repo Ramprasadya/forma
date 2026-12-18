@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import * as T from "three";
 import { makeModel, finish, type Design } from "./model";
@@ -13,7 +13,7 @@ export function Viewport({
   fallback?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const message = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const host = ref.current!;
     const canvas = document.createElement("canvas");
@@ -22,9 +22,10 @@ export function Viewport({
       antialias: true,
     });
     if (!context) {
-      setFailed(true);
+      message.current!.hidden = false;
       return;
     }
+    message.current!.hidden = true;
     const renderer = new T.WebGLRenderer({
       canvas,
       context,
@@ -102,7 +103,9 @@ export function Viewport({
       ref={ref}
       style={{ width: "100%", height: "100%", minHeight: 180, cursor: "grab" }}
     >
-      {failed && (fallback ?? "WebGL 2 is unavailable")}
+      <div hidden ref={message} style={{ height: "100%" }}>
+        {fallback ?? "WebGL 2 is unavailable"}
+      </div>
     </div>
   );
 }

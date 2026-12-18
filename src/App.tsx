@@ -1,122 +1,200 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-
-function App() {
-  const [count, setCount] = useState(0)
-
+﻿import { useEffect, useRef, useState } from "react";
+import {
+  Bookmark,
+  Search,
+  BookOpen,
+  LayoutGrid,
+  Grid3X3,
+  ChevronDown,
+  X,
+} from "lucide-react";
+import { catalog, categories, type Entry } from "./library/catalog";
+import { Inspector } from "./components/Inspector";
+import { Card } from "./components/Card";
+import "./App.css";
+const key = "forma.saved";
+function readSaved(): string[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+export default function App() {
+  const [saved, setSaved] = useState(readSaved),
+    [onlySaved, filterSaved] = useState(false);
+  const [category, select] = useState(categories[0]),
+    [search, query] = useState(""),
+    [compact, density] = useState(false),
+    [sort, order] = useState("Featured");
+  const [modal, open] = useState<Entry | null | undefined>();
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.key === "/" &&
+        modal === undefined &&
+        document.activeElement !== input.current
+      ) {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [modal]);
+  function toggle(id: string) {
+    const next = saved.includes(id)
+      ? saved.filter((s) => s !== id)
+      : [...saved, id];
+    setSaved(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* Private storage may be unavailable. */
+    }
+  }
+  function navigate(value: boolean) {
+    filterSaved(value);
+    query("");
+    select(categories[0]);
+  }
+  const results = catalog.filter(
+    (item) =>
+      (!onlySaved || saved.includes(item.id)) &&
+      (category === categories[0] || category === item.category) &&
+      [item.name, item.id, item.finish, item.category]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  if (sort !== "Featured")
+    results.sort(
+      (a, b) => a.name.localeCompare(b.name) * (sort === "Name A–Z" ? 1 : -1),
+    );
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <header>
+        <nav>
+          <button className="brand" onClick={() => navigate(false)}>
+            <img src="/mark.svg" alt="" />
+            Forma
+          </button>
+          <button
+            className="tab"
+            aria-pressed={!onlySaved}
+            onClick={() => navigate(false)}
+          >
+            Library
+          </button>
+          <button
+            className="tab"
+            aria-pressed={onlySaved}
+            onClick={() => navigate(true)}
+          >
+            <Bookmark />
+            Saved{saved.length ? " " + saved.length : ""}
+          </button>
+          <label className="search">
+            <Search />
+            <input
+              ref={input}
+              aria-label="Search designs"
+              placeholder="Search designs..."
+              value={search}
+              onChange={(e) => query(e.target.value)}
+            />
+            {search ? (
+              <button aria-label="Clear search" onClick={() => query("")}>
+                <X />
+              </button>
+            ) : (
+              <kbd>/</kbd>
+            )}
+          </label>
+          <button className="docs" onClick={() => open(null)}>
+            <BookOpen />
+            Docs
+          </button>
+        </nav>
+      </header>
+      <main>
+        <h1>
+          {onlySaved ? "Saved designs" : "3D Library"}
+          <em>.</em>
+        </h1>
+        <p>
+          {onlySaved
+            ? "Your bookmarked designs on this device."
+            : "Explore interactive 3D components. Copy the code and drop it into your React app."}
+        </p>
+        <div className="filters">
+          <div className="choices">
+            {categories.map((c) => (
+              <button
+                key={c}
+                aria-pressed={c === category}
+                onClick={() => select(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <label className="sort">
+            <select
+              aria-label="Sort designs"
+              value={sort}
+              onChange={(e) => order(e.target.value)}
+            >
+              {["Featured", "Name A–Z", "Name Z–A"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+          <div className="density">
+            <button
+              aria-label="Large grid"
+              aria-pressed={!compact}
+              onClick={() => density(false)}
+            >
+              <LayoutGrid />
+            </button>
+            <button
+              aria-label="Compact grid"
+              aria-pressed={compact}
+              onClick={() => density(true)}
+            >
+              <Grid3X3 />
+            </button>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className={compact ? "grid compact" : "grid"}>
+          {results.map((item) => (
+            <Card
+              key={item.id}
+              item={item}
+              saved={saved.includes(item.id)}
+              toggle={() => toggle(item.id)}
+              open={() => open(item)}
+            />
+          ))}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+        {!results.length && (
+          <div className="empty">
+            <h2>
+              {onlySaved && !saved.length
+                ? "No saved designs yet"
+                : "No matching designs"}
+            </h2>
+            <button onClick={() => navigate(false)}>Browse all designs</button>
+          </div>
+        )}
+      </main>
+      {modal !== undefined && (
+        <Inspector item={modal} close={() => open(undefined)} />
+      )}
     </>
-  )
+  );
 }
-
-export default App
