@@ -13,7 +13,7 @@
 }
 .studio-left {
   position: sticky;
-  top: 12px;
+  top: var(--sticky-offset);
 }
 .studio-bar,
 .layer-add,

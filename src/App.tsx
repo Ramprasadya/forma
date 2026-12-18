@@ -69,6 +69,8 @@ export default function App() {
   const onlySaved = tab === "Favorites",
     gallery = tab === "Backgrounds";
   const updateTab = (name: string) => {
+    window.scrollTo(0, 0);
+    if (name === "Components") setGroup(groups[0]);
     setTab(name);
     history.pushState(
       null,
@@ -94,7 +96,7 @@ export default function App() {
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
-        e.key === "/" &&
+        ((e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) &&
         !document.querySelector("dialog[open]") &&
         modal === undefined &&
         document.activeElement !== input.current
@@ -147,20 +149,18 @@ export default function App() {
             Forma
           </button>
           <div className="tabs">
-            {sections.map((name) => (
+            {sections.slice(1,-1).map((name) => (
               <button
                 key={name}
                 className="tab"
                 aria-pressed={tab === name}
                 onClick={() => updateTab(name)}
               >
-                {name === "Favorites" && <Bookmark />}
-                {name}
-                {name === "Favorites" && saved.length ? " " + saved.length : ""}
+                {name === "Documentation" ? "Docs" : name}
               </button>
             ))}
           </div>
-          {(gallery || browse || onlySaved) && (
+          <div className="nav-tools">
             <label className="search">
               <Search />
               <input
@@ -168,17 +168,22 @@ export default function App() {
                 aria-label="Search designs"
                 placeholder="Search designs..."
                 value={search}
-                onChange={(e) => query(e.target.value)}
+                onChange={(e) => {
+                  if (!gallery && !browse && !onlySaved) updateTab("Components");
+                  query(e.target.value);
+                }}
               />
               {search ? (
                 <button aria-label="Clear search" onClick={() => query("")}>
                   <X />
                 </button>
               ) : (
-                <kbd>/</kbd>
+                <kbd>Ctrl K</kbd>
               )}
             </label>
-          )}
+            <button aria-label={"Favorites (" + saved.length + ")"} aria-pressed={onlySaved} onClick={() => updateTab("Favorites")}><Bookmark fill={onlySaved ? "currentColor" : "none"} /></button>
+            <a href="https://github.com/Ramprasadya/forma" aria-label="Forma on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.8 1.4 3.5 1.1.1-.8.4-1.4.8-1.7-2.7-.3-5.5-1.3-5.5-6a4.7 4.7 0 0 1 1.3-3.2c-.1-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.6 11.6 0 0 1 6 0C17.4 4.8 18.4 5 18.4 5c.7 1.7.2 3 .1 3.3a4.7 4.7 0 0 1 1.3 3.3c0 4.6-2.8 5.6-5.5 5.9.5.4.8 1.1.8 2.2v3.4c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg></a>
+          </div>
         </nav>
       </header>
       <main className={browse ? "components-page" : ""}>

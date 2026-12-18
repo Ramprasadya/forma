@@ -7,12 +7,12 @@
     "Segoe UI",
     Arial,
     sans-serif;
-  color: #f5f5f6;
-  background: #0b0b0e;
+  color: #fafafa;
+  background: #09090b;
   color-scheme: dark;
-  --muted: #a0a0ab;
-  --line: #2c2c32;
-  --accent: #bcfa69;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --accent: #bef264;
 }
 body,
 h1,
