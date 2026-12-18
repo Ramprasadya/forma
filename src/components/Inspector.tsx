@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { finishes, stage } from "../library/finishes";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { X, Download } from "lucide-react";
 import type { Entry } from "../library/catalog";
 import { CopyButton } from "./CopyButton";
@@ -12,6 +13,8 @@ export function Inspector({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [colors, setColors] = useState(item?.colors ?? "");
+  const source = () => item?.code().replace(item.colors, colors) ?? "";
   const [code, show] = useState(false);
   useEffect(() => {
     const node = ref.current!;
@@ -24,7 +27,7 @@ export function Inspector({
     if (!item) return;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
-      new Blob([item.code()], { type: "text/plain" }),
+      new Blob([source()], { type: "text/plain" }),
     );
     link.download = id + ".tsx";
     link.click();
@@ -60,17 +63,41 @@ export function Inspector({
               <button onClick={download}>
                 <Download /> .tsx
               </button>
-              <CopyButton text={item.code} />
+              <CopyButton text={source} />
             </div>
             {code ? (
-              <pre className="live">{item.code()}</pre>
+              <pre className="live">{source()}</pre>
             ) : (
-              <div className="live">
+              <div className="live" style={{ background: stage(colors) }}>
                 <Suspense fallback={<img src={item.image} alt={item.name} />}>
-                  <Live item={item} />
+                  <Live item={item} colors={colors} />
                 </Suspense>
               </div>
             )}
+            <div className="finishes" aria-label="Surface finish" role="group">
+              {[{ name: "Original", colors: item.colors }, ...finishes].map(
+                (option) => (
+                  <button
+                    key={option.name}
+                    aria-pressed={colors === option.colors}
+                    onClick={() => setColors(option.colors)}
+                  >
+                    <span
+                      style={{
+                        background:
+                          "linear-gradient(140deg," +
+                          option.colors
+                            .split(" ")
+                            .map((c) => "#" + c)
+                            .join(",") +
+                          ")",
+                      }}
+                    />
+                    {option.name}
+                  </button>
+                ),
+              )}
+            </div>
           </>
         )}
         <h3>1. Install dependencies</h3>

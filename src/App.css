@@ -239,3 +239,27 @@ h3 {
     transform: none;
   }
 }
+.finishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+.finishes button {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.finishes button:hover,
+.finishes button[aria-pressed="true"] {
+  border-color: #aaa;
+  color: white;
+  background: #29292e;
+}
+.finishes span {
+  height: 18px;
+  width: 18px;
+  border-radius: 50%;
+}

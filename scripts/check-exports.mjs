@@ -1,4 +1,5 @@
-﻿import { assemble } from "../src/library/assemble.ts";
+﻿import { originalColors, finishes } from "../src/library/finishes.ts";
+import { assemble } from "../src/library/assemble.ts";
 import {
   readFileSync,
   readdirSync,
@@ -12,18 +13,22 @@ const dir = mkdtempSync("./.check-");
 try {
   const files = readdirSync("src/designs")
     .filter((file) => file.endsWith(".ts"))
-    .map((file) => {
-      const path = dir + "/" + file + "x";
-      writeFileSync(
-        path,
-        assemble(
-          file.slice(0, -3),
-          read("src/library/model.ts"),
-          read("src/library/Viewport.tsx"),
-          read("src/designs/" + file),
-        ),
-      );
-      return path;
+    .flatMap((file) => {
+      const shape = read("src/designs/" + file);
+      const base = originalColors(shape);
+      return [base, ...finishes.map((f) => f.colors)].map((colors, i) => {
+        const path = dir + "/" + i + file + "x";
+        writeFileSync(
+          path,
+          assemble(
+            file.slice(0, -3),
+            read("src/library/model.ts"),
+            read("src/library/Viewport.tsx"),
+            shape.replace(base, colors),
+          ),
+        );
+        return path;
+      });
     });
   execFileSync(
     process.execPath,

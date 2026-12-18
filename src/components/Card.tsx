@@ -1,4 +1,5 @@
-﻿import { Bookmark } from "lucide-react";
+﻿import { stage } from "../library/finishes";
+import { Bookmark } from "lucide-react";
 import type { Entry } from "../library/catalog";
 import { CopyButton } from "./CopyButton";
 type Props = {
@@ -12,6 +13,7 @@ export function Card({ item, saved, toggle, open }: Props) {
     <article>
       <button
         className="art"
+        style={{ background: stage(item.colors) }}
         onClick={open}
         aria-label={"Preview " + item.name}
       >

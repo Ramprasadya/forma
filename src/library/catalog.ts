@@ -1,3 +1,4 @@
+import { originalColors } from "./finishes";
 import model from "./model.ts?raw";
 import viewport from "./Viewport.tsx?raw";
 import { assemble } from "./assemble";
@@ -23,6 +24,7 @@ const entries = [
 export const catalog = entries.map(([id, category, finish]) => ({
   id,
   name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
+  colors: originalColors(shapes["../designs/" + id + ".ts"]),
   category,
   finish,
   image: import.meta.env.BASE_URL + "previews/" + id + ".png",
