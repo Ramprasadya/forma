@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node scripts/check-exports.mjs",
+    "thumbnails": "node scripts/previews.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
