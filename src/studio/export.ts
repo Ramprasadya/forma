@@ -112,7 +112,12 @@ export function buildHero(
     ...imports,
     body,
     "const css = " + JSON.stringify(css) + ";",
-    "const c = " + JSON.stringify(c, null, 2) + ";",
+    "const c = " +
+      JSON.stringify(c, null, 2).replace(
+        '"layers": []',
+        js ? '"layers": []' : '"layers": [] as {blend:string}[]',
+      ) +
+      ";",
     "export default function AnimatedHero(){",
     "const paused=false;",
     "const layers" +

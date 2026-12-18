@@ -1,0 +1,151 @@
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 298px;
+  gap: 20px;
+  align-items: start;
+}
+.studio-left,
+.workbench aside {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #141418;
+  overflow: hidden;
+}
+.studio-left {
+  position: sticky;
+  top: 12px;
+}
+.studio-bar,
+.layer-add,
+.workbench label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-bar {
+  padding: 12px;
+  flex-wrap: wrap;
+}
+.studio-bar h1 {
+  margin-right: auto;
+  font-size: 34px;
+}
+.workbench > .studio-bar {
+  padding: 0 0 24px;
+}
+.workbench button,
+.workbench select,
+.field input {
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #202027;
+}
+.workbench button:hover,
+.workbench button[aria-pressed="true"] {
+  border-color: #bcfa6988;
+  color: var(--accent);
+  background: #253022;
+}
+.workbench button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.workbench select {
+  appearance: auto;
+  max-width: 180px;
+}
+.studio-left > .studio-bar:first-child button:nth-child(4) {
+  margin-right: auto;
+}
+.work-preview {
+  overflow: auto;
+  background: #08080b;
+}
+.work-preview > :fullscreen {
+  overflow: auto;
+  display: grid;
+  align-items: center;
+}
+.workbench pre {
+  max-height: 62vh;
+}
+.studio-left > small,
+.studio-left > p,
+.studio-left > .meter-panel {
+  margin: 10px 16px;
+  display: block;
+}
+.workbench aside {
+  padding: 0 16px;
+}
+.workbench summary {
+  padding: 16px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.workbench details {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.workbench label {
+  justify-content: space-between;
+  min-height: 40px;
+  font-size: 13px;
+  color: #cccbd4;
+}
+.workbench output {
+  margin-left: auto;
+  color: var(--accent);
+}
+.workbench input {
+  accent-color: var(--accent);
+}
+.workbench input[type="range"] {
+  width: 45%;
+}
+.timeline input[type="range"] {
+  flex: 1;
+}
+.workbench input[type="color"] {
+  width: 35px;
+}
+.workbench input[type="checkbox"] {
+  width: 20px;
+}
+.layer-add select {
+  flex: 1;
+}
+.workbench .layer-name {
+  width: 100%;
+  justify-content: start;
+  margin-top: 7px;
+}
+.layer-name i {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.workbench .field {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 8px 0;
+}
+.field input:focus {
+  border-color: var(--accent);
+}
+@media (max-width: 940px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .studio-left {
+    position: static;
+  }
+  .studio-bar h1 {
+    width: 100%;
+  }
+  .work-preview {
+    max-height: 65svh;
+  }
+}
