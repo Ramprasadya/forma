@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   Search,
@@ -11,13 +11,13 @@ import { catalog, categories, type Entry } from "./library/catalog";
 import { Inspector } from "./components/Inspector";
 import { Card } from "./components/Card";
 import "./App.css";
-import { Studio } from "./studio/Studio";
-import { Composition } from "./studio/Composition";
-import { initialScene } from "./studio/config";
+
 import "./shell.css";
 import { Gallery } from "./backgrounds/Gallery";
 import { EffectGallery } from "./components/EffectGallery";
 import { Extras } from "./components/Extras";
+const Studio = lazy(async () => ({ default: (await import("./studio/Studio")).Studio }));
+const Home = lazy(() => import("./home/Home"));
 const sections = [
   "Home",
   "Components",
@@ -186,57 +186,16 @@ export default function App() {
           </div>
         </nav>
       </header>
-      <main className={browse ? "components-page" : ""}>
+      <main key={tab} className={browse ? "components-page" : ""}>
         {tab === "Home" && (
-          <div className="landing">
-            <div className="mast">
-              <Composition
-                config={{
-                  ...initialScene(true),
-                  heading: "Motion for React.",
-                  description:
-                    "Layer animated backgrounds, interactive 3D and typography. Take the React code with you.",
-                  cta: "Explore components  ?",
-                  href: "#components",
-                  button: "Solid",
-                  preset: "Pulse",
-                }}
-              />
-            </div>
-            <div className="jump">
-              {[
-                [
-                  "Components",
-                  "22 interactive 3D designs",
-                  "Browse controls, cards, text and more.",
-                ],
-                [
-                  "Backgrounds",
-                  "15 animated backgrounds",
-                  "Try a live hero preview.",
-                ],
-                [
-                  "Playground",
-                  "Mix your own scene",
-                  "Stack layers and tune their motion.",
-                ],
-                [
-                  "Hero Builder",
-                  "From headline to code",
-                  "Design a complete React hero.",
-                ],
-              ].map(([page, title, desc]) => (
-                <button key={page} onClick={() => updateTab(page)}>
-                  <small>{page} ?</small>
-                  <strong>{title}</strong>
-                  <span>{desc}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <Suspense fallback={<p>Loading Forma...</p>}>
+            <Home go={updateTab} saved={saved} toggle={toggle} open={open} paused={modal !== undefined} />
+          </Suspense>
         )}
         {(tab === "Hero Builder" || tab === "Playground") && (
-          <Studio key={tab} hero={tab === "Hero Builder"} />
+          <Suspense fallback={<p>Loading studio...</p>}>
+            <Studio key={tab} hero={tab === "Hero Builder"} />
+          </Suspense>
         )}
         {tab === "Documentation" && (
           <div className="guide">

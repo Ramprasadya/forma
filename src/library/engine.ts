@@ -11,6 +11,7 @@ export function mount(
   id: string,
   options: Settings,
   external?: T.WebGLRenderer,
+  pointerTilt = 0,
 ) {
   const renderer =
     external ?? new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -489,6 +490,10 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
     uniforms.pointer.value.copy(mouse);
     uniforms.mixHue.value = liquid ? 0.25 * (1 - Math.cos(t)) : 0;
     animate(o, t, mouse, drag, delta);
+    if (pointerTilt && !reduced.matches) {
+      root.rotation.x -= mouse.y * pointerTilt;
+      root.rotation.y += mouse.x * pointerTilt;
+    }
     const particle = mode === "particles" ? (1 - Math.cos(t)) * 0.5 : 0;
     const mat = o.material === "Studio" ? studio : physical;
     mat.visible = !stars && particle < 0.7;

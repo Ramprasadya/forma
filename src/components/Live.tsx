@@ -9,7 +9,9 @@ export default function Live({
   item,
   options,
   apiRef,
+  pointerTilt = 0,
 }: {
+  pointerTilt?: number;
   item: Entry;
   options: Settings;
   apiRef?: MutableRefObject<Handle | null>;
@@ -30,6 +32,8 @@ export default function Live({
         models["../designs/" + item.id + ".ts"],
         item.id,
         current.current,
+        undefined,
+        pointerTilt,
       );
     } catch (error) {
       console.error(error);
@@ -43,7 +47,7 @@ export default function Live({
       if (apiRef) apiRef.current = null;
       app.dispose();
     };
-  }, [item, apiRef, options.segments]);
+  }, [item, apiRef, options.segments, pointerTilt]);
   return (
     <div ref={host} className="render">
       <img src={item.image} alt={item.name} />
