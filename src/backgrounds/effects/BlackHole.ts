@@ -1,0 +1,12 @@
+import { shader } from "../shader";
+export const renderer = shader(`p-=vec2(.21,.0);p.y+=p.x*.26;
+float r=length(p);
+float radius=.157+touch*.058;
+vec2 warped=p*(1.-radius*radius/max(.0001,r*r));
+float dist=abs(warped.y);
+float streak=.6+.4*sin(130.*dist+sin(p.x*17.-t*2.)*1.3-t);
+col=.036*c+vec3(.64)*step(.997,hash(floor(warped*330.)));
+col+=mix(a,b,streak)*exp(-dist*34.)*(1.45-.78*r);
+col+=mix(b,c,.5+.5*sin(atan(p.y,p.x)*3.-t))*exp(-abs(r-radius)*23.);
+col*=smoothstep(radius*.93,radius,r);
+col+=vec3(1.,.94,.76)*exp(-abs(r-radius)*260.);`);
