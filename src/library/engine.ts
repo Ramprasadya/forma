@@ -63,6 +63,8 @@ export function mount(
   const physical = new T.MeshPhysicalMaterial();
   const dust = new T.PointsMaterial({ size: 0.012, transparent: true });
   const uniforms = {
+    signature: { value: 0 },
+    deform: { value: 0 },
     clock: { value: 0 },
     morph: { value: 0 },
     scatter: { value: 0 },
@@ -90,7 +92,7 @@ export function mount(
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader =
         // Gradient noise on a cubic lattice and a simplex lattice.
-        `uniform float clock,strength,morph; uniform vec3 pointer;
+        `uniform float clock,strength,morph,signature,deform; uniform vec3 pointer;
  vec2 gradient(vec2 p){
  float a=6.283185*fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
  return vec2(cos(a),sin(a));
@@ -127,6 +129,17 @@ export function mount(
  ripple+=.7*perlin2(uvNoise)+.43*simplex2(uvNoise*.8);
  }
  transformed+=normal*(strength*ripple+touch*.095);
+ if(signature==1.){
+ float angle=position.y*deform;
+ transformed.xz=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*position.xz;
+ }
+ if(signature==2.){
+ vec2 radial=normalize(position.xy);
+ float a=atan(position.y,position.x);
+ float turn=.28*sin(a*3.-clock*1.6)+deform*sin(a);
+ vec2 crossSection=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*vec2(length(position.xy)-1.,position.z);
+ transformed=vec3(radial*(1.+crossSection.x),crossSection.y);
+ }
 ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=normal*pointer.z*.085*sin(29.*d-clock*8.)*exp(-3.*d);" : ""}
  transformed=mix(transformed,position/max(length(position),.001)*.8,morph);
  `,
@@ -372,9 +385,13 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
     physical.color.set(o.color);
     physical.metalness = glass ? 0 : o.metalness;
     physical.roughness = o.roughness;
-    physical.transmission = glass ? o.transmission : 0;
+    physical.transmission =
+      glass || (id === "DNAHelix" && kind === "Iridescent")
+        ? o.transmission
+        : 0;
     physical.thickness = kind === "Crystal" ? 1.25 : 0.48;
     physical.ior = kind === "Crystal" ? 2.1 : 1.48;
+    physical.anisotropy = id === "MobiusRibbon" ? 0.55 : 0;
     physical.iridescence = kind === "Iridescent" ? 1 : 0;
     physical.envMapIntensity = o.reflection;
     physical.emissive.set(o.secondary);
@@ -408,6 +425,17 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
         ["PrismKnot", "LiquidMetal", "WireOrbit"].includes(id));
     uniforms.strength.value = liquid ? 0.105 : mode === "morph" ? 0.25 : 0;
     uniforms.clock.value = t;
+    const signature = mode === "signature" || mode === "scroll";
+    uniforms.signature.value = signature
+      ? id === "DNAHelix"
+        ? 1
+        : id === "MobiusRibbon"
+          ? 2
+          : 0
+      : 0;
+    uniforms.deform.value =
+      o.twist +
+      (id === "DNAHelix" ? 2.2 * drag + mouse.z * 0.52 : mouse.x * 1.4);
     uniforms.morph.value = mode === "morph" ? 0.32 * (1 - Math.cos(t)) : 0;
     uniforms.pointer.value.copy(mouse);
     uniforms.mixHue.value = liquid ? 0.25 * (1 - Math.cos(t)) : 0;

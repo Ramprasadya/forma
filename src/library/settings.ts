@@ -23,6 +23,9 @@ export const motions = [
   "Still",
 ];
 export const signatures: Record<string, string> = {
+  DNAHelix: "Unwind",
+  CrystalCluster: "Grow",
+  MobiusRibbon: "Twist",
   LiquidCore: "Ripples",
   GravitySphere: "Spring orbit",
   GlassMorph: "Shape shift",
@@ -78,6 +81,17 @@ export function initial(id: string, colors: string) {
     segments: 1,
     ...(
       {
+        DNAHelix: {
+          material: "Iridescent",
+          transmission: 0.42,
+          metalness: 0.2,
+        },
+        CrystalCluster: {
+          material: "Crystal",
+          transmission: 0.68,
+          roughness: 0.075,
+        },
+        MobiusRibbon: { material: "Chrome", metalness: 0.95, roughness: 0.31 },
         LiquidCore: {
           material: "Liquid metal",
           roughness: 0.115,

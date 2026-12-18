@@ -25,6 +25,9 @@ const entries = [
   ["LiquidCore", "Liquid", "Liquid chrome"],
   ["GravitySphere", "Physics", "Ceramic"],
   ["GlassMorph", "Glass", "Frosted glass"],
+  ["DNAHelix", "Mathematical", "Iridescent glass"],
+  ["CrystalCluster", "Glass", "Crystal"],
+  ["MobiusRibbon", "Mathematical", "Brushed metal"],
   ["LiquidMetal", "Organic", "Mercury"],
   ["PearlShell", "Organic", "Pearl"],
   ["Orrery", "Wireframe", "Brass"],
@@ -49,7 +52,12 @@ export const catalog = entries.map(([id, category, finish]) => {
     colors,
     defaults,
     signature: signatures[id],
-    name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
+    name:
+      id === "DNAHelix"
+        ? "DNA Helix"
+        : id === "MobiusRibbon"
+          ? "M?bius Ribbon"
+          : id.replace(/([a-z])([A-Z])/g, "$1 $2"),
     image: import.meta.env.BASE_URL + "previews/" + id + ".png",
     code: (
       options: Settings = defaults,

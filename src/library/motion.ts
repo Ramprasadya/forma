@@ -52,6 +52,18 @@ export function animator(root: T.Group, id: string) {
         hover *
         Math.exp(-4 * ((point.x - mouse.x) ** 2 + (point.y - mouse.y) ** 2));
       switch (action) {
+        case "DNAHelix":
+          m.rotateY(t * 0.8);
+          m.scale.y *= 1 + drag * 0.28;
+          break;
+        case "CrystalCluster":
+          m.scale.y *= 0.91 + 0.09 * Math.sin(t * 1.7 + i) + hover * 0.16;
+          m.position.x *= 1 + hover * 0.35;
+          m.position.z *= 1 + hover * 0.35;
+          break;
+        case "MobiusRibbon":
+          m.rotateZ(t * 0.32);
+          break;
         case "LiquidCore":
           m.rotateY(0.24 * t);
           break;
