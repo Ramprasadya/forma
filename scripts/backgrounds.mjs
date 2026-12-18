@@ -43,7 +43,38 @@ try {
     { stdio: "inherit" },
   );
   for (const { id } of backgrounds) {
-    const { default: Component } = await import("../" + dir + "/" + id + ".js");
+    const { default: Component, renderer } = await import(
+      "../" + dir + "/" + id + ".js"
+    );
+    assert.equal(renderer({ getContext: () => null }), null);
+    const mock = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args) => {
+            for (const arg of args)
+              if (typeof arg === "number")
+                assert(Number.isFinite(arg), id + " " + String(name));
+            return { addColorStop() {} };
+          },
+      },
+    );
+    const effect = renderer({
+      getContext: (type) => (type === "2d" ? mock : null),
+    });
+    if (effect)
+      for (const w of [320, 1440])
+        effect.draw({
+          w,
+          h: 600,
+          t: 2.4,
+          x: 0.5,
+          y: 0.35,
+          power: 1.2,
+          scroll: 1,
+          options: backgrounds.find((item) => item.id === id).defaults,
+        });
     const html = renderToStaticMarkup(
       createElement(
         Component,

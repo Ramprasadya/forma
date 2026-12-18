@@ -1,6 +1,6 @@
 ﻿# Forma
 
-An interactive library of twenty-two procedural Three.js designs. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
+An interactive library of 22 procedural Three.js designs and 15 animated backgrounds. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
 
 ## Develop
 
@@ -14,7 +14,7 @@ Use Node 24+ with npm. Run npm ci and npm run dev. The Vite plugin uses Node's T
 
 ## Use a component
 
-Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.1.0.tgz.
+Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.2.0.tgz.
 
 ```tsx
 import { PrismKnot } from 'forma-3d-components'
@@ -29,6 +29,25 @@ export default function Hero() {
 ```
 
 React and Next.js exports use client components. The Fiber option creates its own Canvas with manual rendering. Vanilla exports mount on a sized DOM node and return update, reset, snapshot and dispose methods. Dispose on unmount. The playground lists the dependencies and an example for each target. The canvas requires WebGL 2. Provide a static image fallback for unsupported devices in your own app.
+
+## Backgrounds
+
+Open /#backgrounds to browse 16:9 previews. Turn on Hero preview for sample copy or open Customize to edit the content. Copy code exports a React client wrapper with the current defaults. Copy the example separately to include your own headline and buttons. The wrapper only needs React when copied as a standalone file.
+
+```tsx
+import { AuroraFlow } from "forma-3d-components"
+
+export default function Landing() {
+  return <AuroraFlow speed={0.5} intensity={0.8} height="80svh"
+    colors={["#BEF264","#06B6D4","#8B5CF6"]}>
+    <a href="/start">Get started</a>
+  </AuroraFlow>
+}
+```
+
+Backgrounds use Canvas 2D or WebGL shaders. The rendering layer ignores pointer events and listens on the wrapper for passive movement. Reduced motion and disabled mobile animation produce a still frame. Hidden tabs and offscreen surfaces stop scheduling frames. A CSS gradient remains when rendering is unavailable. Parent height requires a parent with a defined height.
+
+Add a renderer in src/backgrounds/effects and register it in src/backgrounds/registry.ts. Use the paint or shader helper and keep rendering code self-contained for portable exports.
 
 ## Editor and rendering
 

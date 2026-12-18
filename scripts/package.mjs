@@ -1,4 +1,6 @@
-﻿import { assemble } from "../src/library/assemble.ts";
+﻿import { backgrounds } from "../src/backgrounds/registry.ts";
+import { wrap } from "../src/backgrounds/export.ts";
+import { assemble } from "../src/library/assemble.ts";
 import { initial } from "../src/library/settings.ts";
 import { originalColors } from "../src/library/finishes.ts";
 import {
@@ -34,12 +36,28 @@ try {
     writeFileSync(temp + "/" + file, source);
     index.push("export {default as " + id + '} from "./' + id + '.js";');
   }
+  const bg = (name) => read("src/backgrounds/" + name);
+  for (const { id, defaults } of backgrounds) {
+    const effect = bg("effects/" + id + ".ts");
+    const code = wrap(
+      id,
+      defaults,
+      bg("types.ts"),
+      bg(effect.includes("../shader") ? "shader.ts" : "canvas.ts"),
+      effect,
+      bg("Surface.tsx"),
+    );
+    writeFileSync(temp + "/" + id + ".tsx", code);
+    index.push("export {default as " + id + '} from "./' + id + '.js";');
+  }
   writeFileSync(temp + "/index.ts", '"use client";\n' + index.join("\n"));
   execFileSync(
     process.execPath,
     [
       "node_modules/typescript/bin/tsc",
       "--ignoreConfig",
+      "--jsx",
+      "react-jsx",
       "--declaration",
       "--strict",
       "--target",
@@ -59,7 +77,7 @@ try {
     output + "/package.json",
     JSON.stringify({
       name: "forma-3d-components",
-      version: "0.1.0",
+      version: "0.2.0",
       type: "module",
       sideEffects: false,
       main: "./index.js",
