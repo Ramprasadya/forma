@@ -150,3 +150,86 @@
     height: 100dvh;
   }
 }
+.browse,
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.browse {
+  margin: -6px 0 17px;
+}
+.browse select,
+.browse button {
+  padding: 5px 8px;
+  font-size: 13px;
+  color: #c2c2c9;
+  background: #161619;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  appearance: auto;
+}
+.browse button {
+  margin-left: auto;
+}
+.poster {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.quick {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.quick button {
+  padding: 8px;
+  background: #0d0d11dd;
+  border-radius: 9px;
+  font-size: 12px;
+  border: 1px solid #ffffff26;
+}
+article:hover .quick,
+article:focus-within .quick,
+.quick.pinned {
+  opacity: 1;
+}
+@media (hover: none) {
+  .quick {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moving .poster {
+    animation: drift 5s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(-1.5%);
+    }
+    to {
+      transform: translateY(1.5%);
+    }
+  }
+}
+.art .render img {
+  filter: none;
+}
+.art .render canvas {
+  position: relative;
+}
+@media (max-width: 500px) {
+  .browse {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .browse button,
+  .browse select {
+    font-size: 11px;
+  }
+  .compact .quick button + button {
+    display: none;
+  }
+}

@@ -33,6 +33,10 @@ export default function App() {
       (i) => i.id === new URLSearchParams(location.hash.slice(1)).get("design"),
     ),
   );
+  const [active, setActive] = useState(""),
+    [paused, pause] = useState(false),
+    [finish, setFinish] = useState(""),
+    [motion, setMotion] = useState("");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -61,11 +65,15 @@ export default function App() {
   }
   function navigate(value: boolean) {
     filterSaved(value);
+    setFinish("");
+    setMotion("");
     query("");
     select(categories[0]);
   }
   const results = catalog.filter(
     (item) =>
+      (!motion || motion === item.signature) &&
+      (!finish || finish === item.finish) &&
       (!onlySaved || saved.includes(item.id)) &&
       (category === categories[0] || category === item.category) &&
       [item.name, item.id, item.finish, item.category]
@@ -174,10 +182,40 @@ export default function App() {
             </button>
           </div>
         </div>
+        <div className="browse">
+          {(["Material", "Motion"] as const).map((label, i) => (
+            <select
+              key={label}
+              aria-label={label}
+              value={i ? motion : finish}
+              onChange={(e) => (i ? setMotion : setFinish)(e.target.value)}
+            >
+              <option value="">All {i ? "motions" : "finishes"}</option>
+              {[
+                ...new Set(
+                  catalog.map((item) => (i ? item.signature : item.finish)),
+                ),
+              ]
+                .sort()
+                .map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+            </select>
+          ))}
+          <button onClick={() => pause(!paused)}>
+            {paused ? "Play all" : "Pause all"}
+          </button>
+        </div>
         <div className={compact ? "grid compact" : "grid"}>
           {results.map((item) => (
             <Card
               key={item.id}
+              paused={paused || modal !== undefined}
+              active={active === item.id && modal === undefined}
+              activate={(on) => {
+                setActive(on ? item.id : "");
+                if (on) pause(false);
+              }}
               item={item}
               saved={saved.includes(item.id)}
               toggle={() => toggle(item.id)}
