@@ -1,40 +1,46 @@
 ﻿# Forma
 
-Browse and copy standalone 3D React components. The gallery uses Vite, React, TypeScript and Three.js. No backend or external model hosting is needed.
+An interactive library of twelve procedural Three.js designs. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
 
-## Local development
+## Develop
 
-Use Node 24+ and npm. Run `npm ci`, then `npm run dev`. Press / to search. Bookmarks use local storage.
+Use Node 24+ with npm. Run npm ci and npm run dev. The Vite plugin uses Node's TypeScript stripping API for JavaScript source exports.
 
-- `npm run lint` checks the codebase.
-- `npm test` assembles each TSX export and compiles it separately from the gallery.
-- `npm run build` type-checks the application and builds dist.
-- `npm run thumbnails` regenerates PNG previews without a GPU.
+- npm run build checks TypeScript and creates the production site.
+- npm run lint checks the codebase.
+- npm test exercises transforms and compiles all framework and language exports.
+- npm run thumbnails regenerates the static posters.
+- npm run library creates a local tarball with React components and declarations. No publication is required.
 
-## Reuse a design
+## Use a component
 
-Install three and @types/three in your React TypeScript app. Download a TSX file or use Copy code. Save it under the name shown in the inspector. Give the parent an explicit height.
+Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.1.0.tgz.
 
 ```tsx
-import PrismKnot from './PrismKnot'
+import { PrismKnot } from 'forma-3d-components'
 
 export default function Hero() {
-  return <div style={{ height: 400 }}><PrismKnot spin={false} /></div>
+  return <div style={{height: 420}}>
+    <PrismKnot color="#8b5cf6" material="Iridescent" animation="Liquid"
+      speed={0.5} interactive autoRotate enableDrag floatIntensity={0.12}
+      background="transparent" />
+  </div>
 }
 ```
 
-The component uses WebGL 2. Orbit controls support dragging. Automatic rotation respects reduced motion. Edit the nine hex stops in palette to customize the material.
+React and Next.js exports use client components. The Fiber option creates its own Canvas with manual rendering. Vanilla exports mount on a sized DOM node and return update, reset, snapshot and dispose methods. Dispose on unmount. The playground lists the dependencies and an example for each target. The canvas requires WebGL 2. Provide a static image fallback for unsupported devices in your own app.
 
-## Add a design
+## Editor and rendering
 
-1. Duplicate src/designs/Bloom.ts under a unique PascalCase name. Export palette and build. Keep imports on single lines and use only Three.js packages.
-2. Register the name, category and finish in src/library/catalog.ts. The ID must match the filename.
-3. Run the thumbnail generator, tests, lint and build. Commit the design, registration and generated preview together.
+- Drag to orbit. Double-click resets time and camera. Scroll mode tracks document progress in the destination page. Reduced motion suppresses autoplay.
+- Studio uses a generated reflection texture. Physical finishes use a procedural room environment. Glow is a CSS effect. PNG captures the transparent WebGL frame without CSS effects. GLB exports a static approximation using a standard material. Shader deformations, particles and motion remain in the code exports.
+- Geometry settings apply to parts. Spacing and part count have limited effect on single-mesh designs. Changing segment detail rebuilds the scene.
+- The original posters are offline renders, so changing a finish affects the editor and its exports only.
 
-## Structure
+## Architecture
 
-- src/components contains gallery cards, clipboard controls, the inspector and the lazy live preview.
-- src/library/model.ts shares geometry normalization and shading with scripts/previews.mjs.
-- src/library/Viewport.tsx owns the canvas, controls and resource disposal.
-- src/library/assemble.ts combines the design, model and viewport into a portable client component.
-- public/previews contains the static gallery renders.
+- src/designs contains procedural builders. Each exports a nine-stop palette and build function. Register new designs in src/library/catalog.ts and give them a signature in settings.ts and motion.ts.
+- src/library/model.ts handles framing and offline shading. engine.ts manages the renderer, interaction, materials, instancing and cleanup.
+- src/library/assemble.ts combines source modules into portable exports. Keep local imports relative and external imports limited to documented dependencies.
+- src/components contains the gallery and playground controls. src/editor.css contains the responsive workspace layout.
+- scripts contains geometry tests, export validation, thumbnail generation and package assembly.

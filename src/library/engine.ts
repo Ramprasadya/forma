@@ -31,6 +31,25 @@ export function mount(
   scene.environment = env.texture;
   room.dispose();
   pmrem.dispose();
+  // Soft elliptical footprint in camera space, including transparent PNG captures.
+  const shadowMap = new T.DataTexture(new Uint8Array(128 * 128 * 4), 128, 128);
+  const bytes = shadowMap.image.data as Uint8Array;
+  for (let i = 0; i < 128 * 128; i++) {
+    const x = ((i % 128) - 64) / 64,
+      y = (Math.floor(i / 128) - 64) / 64;
+    bytes[4 * i + 3] = Math.round(255 * Math.exp(-5 * (x * x + y * y)));
+  }
+  shadowMap.needsUpdate = true;
+  const shadow = new T.Sprite(
+    new T.SpriteMaterial({
+      map: shadowMap,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  shadow.position.set(0, -0.84, -2);
+  camera.add(shadow);
+  scene.add(camera);
   const key = new T.DirectionalLight(),
     rim = new T.DirectionalLight(),
     ambient = new T.AmbientLight();
@@ -45,25 +64,70 @@ export function mount(
   const dust = new T.PointsMaterial({ size: 0.012, transparent: true });
   const uniforms = {
     clock: { value: 0 },
+    morph: { value: 0 },
+    scatter: { value: 0 },
     strength: { value: 0 },
     pointer: { value: new T.Vector3() },
     effect: { value: 0 },
     tint: { value: new T.Color() },
     mixHue: { value: 0 },
   };
+  dust.onBeforeCompile = (shader) => {
+    shader.uniforms.scatter = uniforms.scatter;
+    shader.vertexShader =
+      "uniform float scatter;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+ #include <begin_vertex>
+ vec3 seed=fract(sin(position.xyz*173.+position.zxy*37.)*8647.37);
+ transformed+=(seed-.5)*scatter;
+ `,
+      );
+  };
   for (const material of [studio, physical]) {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader =
-        "uniform float clock, strength; uniform vec3 pointer;\n" +
+        // Gradient noise on a cubic lattice and a simplex lattice.
+        `uniform float clock,strength,morph; uniform vec3 pointer;
+ vec2 gradient(vec2 p){
+ float a=6.283185*fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+ return vec2(cos(a),sin(a));
+ }
+ float perlin2(vec2 p){
+ vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ vec2 x=vec2(1.,0.),y=x.yx;
+ return mix(mix(dot(gradient(i),f),dot(gradient(i+x),f-x),u.x),
+ mix(dot(gradient(i+y),f-y),dot(gradient(i+1.),f-1.),u.x),u.y);
+ }
+ float simplexCorner(vec2 p,vec2 d){
+ float r=max(0.,.5-dot(d,d));return r*r*r*r*dot(gradient(p),d);
+ }
+ float simplex2(vec2 p){
+ vec2 i=floor(p+(p.x+p.y)*.3660254);
+ vec2 a=p-i+(i.x+i.y)*.2113249;
+ vec2 stepDir=a.x>a.y?vec2(1.,0.):vec2(0.,1.);
+ return 70.*(simplexCorner(i,a)+simplexCorner(i+stepDir,a-stepDir+.2113249)+simplexCorner(i+1.,a-.5773503));
+ }
+ ` +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
- vec3 viewP=(modelViewMatrix*vec4(position,1.)).xyz;
+ vec4 localP=vec4(position,1.);
+ #ifdef USE_INSTANCING
+ localP=instanceMatrix*localP;
+ #endif
+ vec3 viewP=(modelViewMatrix*localP).xyz;
  float touch=pointer.z*exp(-6.*dot(viewP.xy-pointer.xy,viewP.xy-pointer.xy));
  float ripple=sin(position.y*5.+clock*2.)*cos(position.x*4.-clock+position.z*3.);
+ if(strength>0.){
+ vec2 uvNoise=position.xy*1.7+vec2(position.z,clock*.41);
+ ripple+=.7*perlin2(uvNoise)+.43*simplex2(uvNoise*.8);
+ }
  transformed+=normal*(strength*ripple+touch*.095);
+ transformed=mix(transformed,position/max(length(position),.001)*.8,morph);
  `,
         );
       shader.fragmentShader =
@@ -85,6 +149,43 @@ export function mount(
   root.userData.unit = root.scale.x * 0.89;
   const animate = animator(root, id);
   scene.add(root);
+  // Batch repeated shapes while retaining their source transforms for GLB export.
+  const batches: { mesh: T.InstancedMesh; parts: T.Mesh[] }[] = [];
+  if (
+    [
+      "IceCube",
+      "WireOrbit",
+      "FluxRing",
+      "SolarCoil",
+      "ChromeBurst",
+      "Orrery",
+    ].includes(id)
+  ) {
+    const sets = new Map<string, T.Mesh[]>();
+    for (const child of root.children[0].children) {
+      const m = child as T.Mesh;
+      const geometry = m.geometry as T.BufferGeometry & { parameters?: object };
+      const key = geometry.type + JSON.stringify(geometry.parameters);
+      const siblings = sets.get(key) ?? [];
+      siblings.push(m);
+      sets.set(key, siblings);
+    }
+    for (const parts of sets.values()) {
+      if (parts.length < 4) continue;
+      const geometry = parts[0].geometry;
+      for (const part of parts) {
+        if (part.geometry !== geometry) part.geometry.dispose();
+        part.geometry = geometry;
+        part.layers.disable(0);
+      }
+      const mesh = new T.InstancedMesh(geometry, studio, parts.length);
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+      batches.push({ mesh, parts });
+    }
+  }
   const points: T.Points[] = [];
   root.traverse((m) => {
     if (m instanceof T.Mesh) points.push(new T.Points(m.geometry, dust));
@@ -268,8 +369,9 @@ export function mount(
     canvas.style.filter = glow
       ? "drop-shadow(0 0 " + glow * 22 + "px " + o.secondary + ")"
       : "";
-    host.style.boxShadow =
-      "inset 0 -20px 60px -48px rgba(0,0,0," + o.shadow + ")";
+    shadow.material.opacity = o.shadow;
+    shadow.scale.set(1.7 * o.size, 0.19 * o.size, 1);
+    for (const b of batches) b.mesh.material = mat;
     dust.color.set(o.secondary);
     for (const child of root.children[0].children) {
       const mesh = child as T.Mesh;
@@ -286,6 +388,7 @@ export function mount(
         ["PrismKnot", "LiquidMetal", "WireOrbit"].includes(id));
     uniforms.strength.value = liquid ? 0.105 : mode === "morph" ? 0.25 : 0;
     uniforms.clock.value = t;
+    uniforms.morph.value = mode === "morph" ? 0.32 * (1 - Math.cos(t)) : 0;
     uniforms.pointer.value.copy(mouse);
     uniforms.mixHue.value = liquid ? 0.25 * (1 - Math.cos(t)) : 0;
     animate(o, t, mouse, drag);
@@ -297,6 +400,16 @@ export function mount(
       point.scale.setScalar(1 + 0.4 * particle);
     }
     dust.opacity = particle;
+    uniforms.scatter.value = particle * 0.6;
+    if (batches.length) {
+      root.updateMatrixWorld(true);
+      for (const { mesh, parts } of batches) {
+        mesh.count = 0;
+        for (const part of parts)
+          if (part.visible) mesh.setMatrixAt(mesh.count++, part.matrixWorld);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
   }
   function draw(now: number) {
     frame = 0;
@@ -350,6 +463,9 @@ export function mount(
     },
     dispose() {
       abort.abort();
+      shadowMap.dispose();
+      shadow.material.dispose();
+      for (const batch of batches) batch.mesh.dispose();
       resize.disconnect();
       observer.disconnect();
       controls.dispose();
