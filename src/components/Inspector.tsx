@@ -144,11 +144,26 @@ function Studio({ item }: { item: Entry }) {
         if (m instanceof T.Points) m.visible = false;
         if (m instanceof T.Mesh) m.material = material;
       });
+      const cloud =
+        item.id === "ParticleGalaxy"
+          ? new T.PointsMaterial({ color: o.color })
+          : null;
+      if (cloud) {
+        const group = clone.children[0];
+        const mesh = group.children[0] as import("three").Mesh;
+        const stars = new T.Points(mesh.geometry, cloud);
+        stars.position.copy(mesh.position);
+        stars.scale.copy(mesh.scale);
+        stars.quaternion.copy(mesh.quaternion);
+        group.remove(mesh);
+        group.add(stars);
+      }
       const buffer = (await new GLTFExporter().parseAsync(clone, {
         binary: true,
       })) as ArrayBuffer;
       save(item.id + ".glb", new Blob([buffer]));
       material.dispose();
+      cloud?.dispose();
     } catch {
       message("GLB export unavailable for this scene.");
     }
@@ -289,6 +304,7 @@ function Studio({ item }: { item: Entry }) {
           </div>
           <small role="status">
             {notice ||
+              (o.interactive && o.animation === "Signature" && item.hint) ||
               "Drag to orbit · Double-click to reset · GLB saves a static mesh"}
           </small>
         </div>

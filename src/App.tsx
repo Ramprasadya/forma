@@ -76,7 +76,7 @@ export default function App() {
       (!finish || finish === item.finish) &&
       (!onlySaved || saved.includes(item.id)) &&
       (category === categories[0] || category === item.category) &&
-      [item.name, item.id, item.finish, item.category]
+      [item.name, item.id, item.finish, item.category, item.signature]
         .join(" ")
         .toLowerCase()
         .includes(search.trim().toLowerCase()),

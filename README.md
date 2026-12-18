@@ -1,6 +1,6 @@
 ﻿# Forma
 
-An interactive library of twelve procedural Three.js designs. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
+An interactive library of twenty-two procedural Three.js designs. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
 
 ## Develop
 
