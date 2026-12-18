@@ -1,4 +1,4 @@
-﻿// Offline orthographic triangle renderer. Gallery thumbnails need no WebGL contexts.
+// Offline orthographic triangle renderer. Gallery thumbnails need no WebGL contexts.
 import { crc32, deflateSync } from "node:zlib";
 import { readdirSync, writeFileSync } from "node:fs";
 import * as T from "three";
@@ -27,7 +27,13 @@ function raster(mesh, depth, pixels, shade) {
       .fromBufferAttribute(normal, i)
       .applyMatrix3(transform)
       .normalize();
-    return { x: ((1 + p.x) * N) / 2, y: ((1 - p.y) * N) / 2, z: p.z, n };
+    return {
+      x: ((1 + p.x) * N) / 2,
+      y: ((1 - p.y) * N) / 2,
+      z: p.z,
+      n,
+      light: mesh.geometry.attributes.color.getX(i),
+    };
   });
   const point = (i) => vertices[index ? index.getX(i) : i];
   for (let i = 0; i < (index?.count ?? position.count); i += 3) {
@@ -64,7 +70,12 @@ function raster(mesh, depth, pixels, shade) {
           .addScaledVector(b.n, u)
           .addScaledVector(c.n, v)
           .normalize();
-        pixels.set([...shade(n.x, n.y), 255], 4 * k + y + 1);
+        const brightness =
+          (a.light * w + b.light * u + c.light * v) ** (1 / 2.2);
+        pixels.set(
+          [...shade(n.x, n.y).map((c) => c * brightness), 255],
+          4 * k + y + 1,
+        );
       }
   }
 }

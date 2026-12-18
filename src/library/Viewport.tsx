@@ -48,7 +48,10 @@ export function Viewport({
     map.colorSpace = T.SRGBColorSpace;
     map.magFilter = T.LinearFilter;
     map.needsUpdate = true;
-    const material = new T.MeshMatcapMaterial({ matcap: map });
+    const material = new T.MeshMatcapMaterial({
+      matcap: map,
+      vertexColors: true,
+    });
     const root = makeModel(design, material);
     scene.add(root);
     const controls = new OrbitControls(camera, canvas);
