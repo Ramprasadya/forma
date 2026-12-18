@@ -1,4 +1,4 @@
-﻿import model from "./model.ts?raw";
+import model from "./model.ts?raw";
 import viewport from "./Viewport.tsx?raw";
 import { assemble } from "./assemble";
 const shapes = import.meta.glob<string>("../designs/*.ts", {
@@ -7,6 +7,9 @@ const shapes = import.meta.glob<string>("../designs/*.ts", {
   eager: true,
 });
 const entries = [
+  ["LiquidMetal", "Organic", "Mercury"],
+  ["PearlShell", "Organic", "Pearl"],
+  ["Orrery", "Wireframe", "Brass"],
   ["PrismKnot", "Abstract", "Iridescent"],
   ["FluxRing", "Geometric", "Ribbed"],
   ["GlassStack", "Geometric", "Glossy"],
