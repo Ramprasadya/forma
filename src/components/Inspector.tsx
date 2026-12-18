@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { Metrics } from "../studio/Metrics";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   X,
   Download,
@@ -302,6 +303,7 @@ function Studio({ item }: { item: Entry }) {
               JSON
             </button>
           </div>
+          {!code && <Metrics area={screen} source={source()} />}
           <small role="status">
             {notice ||
               (o.interactive && o.animation === "Signature" && item.hint) ||

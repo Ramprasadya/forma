@@ -1,4 +1,19 @@
-﻿dialog.editor {
+﻿.meter-panel {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.meter-panel summary {
+  cursor: pointer;
+  color: #cbccd3;
+}
+.meter-panel[open] {
+  background: #101014;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+dialog.editor {
   width: min(1200px, 96vw);
   max-width: none;
   max-height: 95dvh;

@@ -41,6 +41,7 @@ export function Surface({
       frame = 0,
       visible = false,
       failed = false;
+    let total = 0;
     let t = 0,
       last = 0,
       frames = 0,
@@ -70,6 +71,16 @@ export function Surface({
           onPerformance?.(-1);
           return;
         }
+        canvas.dataset.engine = canvas.getContext("2d") ? "Canvas 2D" : "WebGL";
+        canvas.addEventListener(
+          "forma-seek",
+          (e) => {
+            t =
+              Number((e as CustomEvent).detail) * latest.current.settings.speed;
+            schedule();
+          },
+          listen,
+        );
         mount.append(canvas);
       }
       const fixed =
@@ -122,6 +133,7 @@ export function Surface({
         options: o,
       };
       effect?.draw(state);
+      canvas.dataset.frames = String(++total);
       if (!since) since = now;
       if (fixed) onPerformance?.(0);
       frames++;

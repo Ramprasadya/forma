@@ -1,3 +1,4 @@
+import { Metrics } from "../studio/Metrics";
 import { useEffect, useRef, useState } from "react";
 import { X, Maximize, Play, Pause, RotateCcw, Download } from "lucide-react";
 import { CopyButton } from "../components/CopyButton";
@@ -162,6 +163,7 @@ export function BackgroundEditor({
                 >
                   <Maximize />
                 </button>
+                <Metrics area={stage} source={get()} />
                 <small role="status">
                   {status || "Move the pointer over the preview"}
                 </small>

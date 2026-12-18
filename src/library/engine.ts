@@ -514,6 +514,16 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
       }
     }
   }
+  let rendered = 0;
+  canvas.dataset.engine = "Three.js";
+  canvas.addEventListener(
+    "forma-seek",
+    (event) => {
+      t = Number((event as CustomEvent).detail) * o.speed * o.direction;
+      request();
+    },
+    listener,
+  );
   function draw(now: number) {
     frame = 0;
     const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
@@ -541,6 +551,13 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
     if (dirty || running) {
       pose();
       renderer.render(scene, camera);
+      rendered++;
+      canvas.dataset.frames = String(rendered);
+      if (rendered === 1 || rendered % 15 === 0 || !running) {
+        canvas.dataset.draws = String(renderer.info.render.calls);
+        canvas.dataset.triangles = String(renderer.info.render.triangles);
+        canvas.dataset.textures = String(renderer.info.memory.textures);
+      }
       dirty = false;
     }
     if (
