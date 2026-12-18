@@ -52,6 +52,23 @@ export function animator(root: T.Group, id: string) {
         hover *
         Math.exp(-4 * ((point.x - mouse.x) ** 2 + (point.y - mouse.y) ** 2));
       switch (action) {
+        case "InfinityTunnel": {
+          // Exponential depth produces continuous perspective in the orthographic viewport.
+          const depth =
+            (((i - t * 2.2) % parts.length) + parts.length) % parts.length;
+          const zoom = Math.exp(-0.142 * depth);
+          m.scale.setScalar(zoom * o.thickness);
+          m.rotation.z = depth * 0.096 + 0.16 * Math.sin(t * 0.6);
+          m.position.set(
+            mouse.x * 0.38 * (1 - zoom),
+            mouse.y * 0.38 * (1 - zoom),
+            -depth * 0.08,
+          );
+          break;
+        }
+        case "MagneticField":
+          m.rotateY(0.12 * Math.sin(t + i * 0.7));
+          break;
         case "DNAHelix":
           m.rotateY(t * 0.8);
           m.scale.y *= 1 + drag * 0.28;

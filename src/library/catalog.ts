@@ -21,6 +21,20 @@ const plain = import.meta.glob<string>(
   ],
   { query: "?portable", import: "default", eager: true },
 );
+const hints: Record<string, string> = {
+  LiquidCore: "Move across the surface to create ripples.",
+  GravitySphere:
+    "Hover to scatter the globe. Move away to bring it back together.",
+  GlassMorph:
+    "Click to step through sphere, cube and torus. Double-click to resume cycling.",
+  DNAHelix: "Drag vertically to stretch and unwind both strands.",
+  CrystalCluster: "Hover to expand the crystals.",
+  ParticleGalaxy: "Move through the arms to attract stars.",
+  MobiusRibbon: "Sweep horizontally to twist the band.",
+  DigitalTerrain: "Move over the grid to raise the terrain.",
+  InfinityTunnel: "Move the pointer to steer through the frames.",
+  MagneticField: "Move across the field to bend its lines.",
+};
 const entries = [
   ["LiquidCore", "Liquid", "Liquid chrome"],
   ["GravitySphere", "Physics", "Ceramic"],
@@ -31,6 +45,10 @@ const entries = [
   ["LiquidMetal", "Organic", "Mercury"],
   ["PearlShell", "Organic", "Pearl"],
   ["Orrery", "Wireframe", "Brass"],
+  ["ParticleGalaxy", "Particles", "Emissive"],
+  ["DigitalTerrain", "Procedural", "Neon wireframe"],
+  ["InfinityTunnel", "Backgrounds", "Neon glass"],
+  ["MagneticField", "Futuristic", "Luminous"],
   ["PrismKnot", "Abstract", "Iridescent"],
   ["FluxRing", "Geometric", "Ribbed"],
   ["GlassStack", "Geometric", "Glossy"],
@@ -52,6 +70,7 @@ export const catalog = entries.map(([id, category, finish]) => {
     colors,
     defaults,
     signature: signatures[id],
+    hint: hints[id],
     name:
       id === "DNAHelix"
         ? "DNA Helix"

@@ -92,7 +92,7 @@ export function mount(
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader =
         // Gradient noise on a cubic lattice and a simplex lattice.
-        `uniform float clock,strength,morph,signature,deform; uniform vec3 pointer;
+        `varying float pathCoord; uniform float clock,strength,morph,signature,deform; uniform vec3 pointer;
  vec2 gradient(vec2 p){
  float a=6.283185*fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
  return vec2(cos(a),sin(a));
@@ -141,16 +141,22 @@ export function mount(
  transformed=vec3(radial*(1.+crossSection.x),crossSection.y);
  }
 ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=normal*pointer.z*.085*sin(29.*d-clock*8.)*exp(-3.*d);" : ""}
+ if(signature==3.){
+ transformed.z+=.2*(sin(4.*position.x-2.*position.y-clock*2.)-sin(4.*position.x-2.*position.y))*cos(3.*position.y)+touch*.48;
+ }
+ if(signature==4.)transformed.xy+=pointer.xy*.52*(1.-smoothstep(0.,1.15,abs(position.y)));
+ pathCoord=uv.x;
  transformed=mix(transformed,position/max(length(position),.001)*.8,morph);
  `,
         );
       shader.fragmentShader =
-        "uniform float clock,effect,mixHue; uniform vec3 tint;\n" +
+        "varying float pathCoord;uniform float signature;uniform float clock,effect,mixHue; uniform vec3 tint;\n" +
         shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
  float fres=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
  outgoingLight+=tint*fres*.17;
+ if(signature==4.)outgoingLight+=vec3(2.5)*pow(.5+.5*cos(19.*pathCoord-clock*4.),12.);
  if(effect>0.5) outgoingLight=tint*(.15+2.4*fres+(effect<1.5?.45*sin(gl_FragCoord.y*1.6+clock*5.):0.));
  outgoingLight=mix(outgoingLight,outgoingLight.gbr,mixHue);
  #include <opaque_fragment>
@@ -167,6 +173,7 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
   const batches: { mesh: T.InstancedMesh; parts: T.Mesh[] }[] = [];
   if (
     [
+      "InfinityTunnel",
       "GravitySphere",
       "IceCube",
       "WireOrbit",
@@ -201,9 +208,45 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
       batches.push({ mesh, parts });
     }
   }
+  const stars =
+    id === "ParticleGalaxy"
+      ? new T.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+          uniforms: {
+            clock: uniforms.clock,
+            pointer: uniforms.pointer,
+            outer: uniforms.tint,
+            inner: { value: new T.Color() },
+            alpha: { value: 1 },
+            pixel: { value: 1 },
+          },
+          vertexShader: `uniform float clock,pixel; uniform vec3 pointer;varying float radius;
+ void main(){
+ radius=length(position.xy);
+ float a=clock*(.16+.29/(.3+radius));
+ vec3 pos=position;
+ pos.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xy;
+ vec4 view=modelViewMatrix*vec4(pos,1.);
+ vec2 d=pointer.xy-view.xy;
+ view.xy+=d*min(1.,pointer.z)*.72*exp(-10.*dot(d,d));
+ gl_Position=projectionMatrix*view;
+ gl_PointSize=pixel*(1.7+3.5*fract(position.z*395.));
+ }`,
+          fragmentShader: `uniform vec3 outer,inner;uniform float alpha;varying float radius;
+ void main(){
+ float r=length(gl_PointCoord-.5);
+ vec3 color=mix(inner,outer,smoothstep(.12,.99,radius));
+ gl_FragColor=vec4(mix(color,vec3(1.),exp(-radius*15.)),alpha*exp(-22.*r*r));
+ #include <colorspace_fragment>
+ }`,
+        })
+      : null;
   const points: T.Points[] = [];
   root.traverse((m) => {
-    if (m instanceof T.Mesh) points.push(new T.Points(m.geometry, dust));
+    if (m instanceof T.Mesh)
+      points.push(new T.Points(m.geometry, stars ?? dust));
   });
   let j = 0;
   for (const mesh of root.children[0].children.slice()) mesh.add(points[j++]);
@@ -395,7 +438,11 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
     physical.iridescence = kind === "Iridescent" ? 1 : 0;
     physical.envMapIntensity = o.reflection;
     physical.emissive.set(o.secondary);
-    physical.emissiveIntensity = kind === "Neon" ? 1.7 : 0;
+    physical.emissiveIntensity = kind === "Neon" ? 0.62 : 0;
+    if (id === "InfinityTunnel" && kind === "Neon") {
+      physical.transmission = o.transmission;
+      physical.metalness = 0;
+    }
     mat.needsUpdate = true;
     studio.color.setScalar(0.35 + 0.32 * o.ambient + 0.2 * o.reflection);
     uniforms.tint.value.set(o.secondary);
@@ -433,6 +480,8 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
           ? 2
           : 0
       : 0;
+    if (signature && id === "DigitalTerrain") uniforms.signature.value = 3;
+    if (signature && id === "MagneticField") uniforms.signature.value = 4;
     uniforms.deform.value =
       o.twist +
       (id === "DNAHelix" ? 2.2 * drag + mouse.z * 0.52 : mouse.x * 1.4);
@@ -442,10 +491,16 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
     animate(o, t, mouse, drag, delta);
     const particle = mode === "particles" ? (1 - Math.cos(t)) * 0.5 : 0;
     const mat = o.material === "Studio" ? studio : physical;
-    mat.visible = particle < 0.7;
+    mat.visible = !stars && particle < 0.7;
     for (const point of points) {
-      point.visible = particle > 0.1;
+      point.visible = !!stars || particle > 0.1;
       point.scale.setScalar(1 + 0.4 * particle);
+    }
+    if (stars) {
+      stars.uniforms.inner.value.set(o.color);
+      stars.uniforms.alpha.value = o.opacity;
+      stars.uniforms.pixel.value =
+        renderer.getPixelRatio() * Math.min(1, host.clientHeight / 400);
     }
     dust.opacity = particle;
     uniforms.scatter.value = particle * 0.6;
@@ -512,6 +567,7 @@ ${id === "LiquidCore" ? "float d=distance(viewP.xy,pointer.xy);transformed+=norm
       return png;
     },
     dispose() {
+      stars?.dispose();
       abort.abort();
       shadowMap.dispose();
       shadow.material.dispose();

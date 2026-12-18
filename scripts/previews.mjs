@@ -13,7 +13,32 @@ function chunk(name, data) {
   const bytes = Buffer.concat([Buffer.from(name), data]);
   return Buffer.concat([int(data.length), bytes, int(crc32(bytes))]);
 }
-function raster(mesh, depth, pixels, shade) {
+function galaxy(mesh, pixels) {
+  const attr = mesh.geometry.attributes.position;
+  for (let i = 0; i < attr.count; i++) {
+    const v = new T.Vector3()
+      .fromBufferAttribute(attr, i)
+      .applyMatrix4(mesh.matrixWorld);
+    const r = Math.hypot(v.x, v.y);
+    const x = Math.round(((1 + v.x) * N) / 2),
+      y = Math.round(((1 - v.y) * N) / 2);
+    const size = i % 19 === 0 ? 2.3 : 1.1;
+    for (let a = -5; a <= 5; a++)
+      for (let b = -5; b <= 5; b++) {
+        const k = (y + b) * (4 * N + 1) + 4 * (x + a) + 1;
+        const intensity = Math.exp(-(a * a + b * b) / (size * size));
+        if (intensity < 0.03) continue;
+        const color = [136 + r * 119, 79, 255 - r * 82];
+        for (let c = 0; c < 3; c++)
+          pixels[k + c] = Math.min(
+            255,
+            Math.max(color[c], pixels[k + c] + intensity * 50),
+          );
+        pixels[k + 3] = Math.min(255, pixels[k + 3] + 245 * intensity);
+      }
+  }
+}
+function raster(mesh, depth, pixels, shade, wire = false) {
   const {
     attributes: { position, normal },
     index,
@@ -59,7 +84,8 @@ function raster(mesh, depth, pixels, shade) {
         const u = ((x - a.x) * ey - (y - a.y) * ex) / det,
           v = ((y - a.y) * dx - (x - a.x) * dy) / det,
           w = 1 - u - v;
-        if (Math.min(u, v, w) < 0) continue;
+        if (Math.min(u, v, w) < 0 || (wire && Math.min(u, v, w) > 0.066))
+          continue;
         const z = a.z * w + b.z * u + c.z * v,
           k = y * N + x;
         if (depth[k] >= z) continue;
@@ -73,7 +99,12 @@ function raster(mesh, depth, pixels, shade) {
         const brightness =
           (a.light * w + b.light * u + c.light * v) ** (1 / 2.2);
         pixels.set(
-          [...shade(n.x, n.y).map((c) => c * brightness), 255],
+          [
+            ...(wire
+              ? [177, 252, 99]
+              : shade(n.x, n.y).map((c) => c * brightness)),
+            255,
+          ],
           4 * k + y + 1,
         );
       }
@@ -85,12 +116,18 @@ for (const file of readdirSync("src/designs").filter(
     (process.argv.length === 2 || process.argv.includes(f.slice(0, -3))),
 )) {
   const design = await import("../src/designs/" + file);
-  const root = makeModel(design, new T.MeshBasicMaterial());
+  const root = makeModel(
+    design,
+    new T.MeshBasicMaterial(),
+    file !== "ParticleGalaxy.ts",
+  );
   const depth = new Float32Array(N * N).fill(-Infinity),
     pixels = Buffer.alloc(N * (4 * N + 1));
   const shade = finish(design.palette);
   root.traverse((m) => {
-    if (m.isMesh) raster(m, depth, pixels, shade);
+    if (file === "ParticleGalaxy.ts" && m.isMesh) galaxy(m, pixels);
+    else if (m.isMesh)
+      raster(m, depth, pixels, shade, file === "DigitalTerrain.ts");
   });
   writeFileSync(
     "public/previews/" + file.replace(".ts", ".png"),

@@ -26,6 +26,10 @@ export const signatures: Record<string, string> = {
   DNAHelix: "Unwind",
   CrystalCluster: "Grow",
   MobiusRibbon: "Twist",
+  ParticleGalaxy: "Star drift",
+  DigitalTerrain: "Elevation",
+  InfinityTunnel: "Fly through",
+  MagneticField: "Energy flow",
   LiquidCore: "Ripples",
   GravitySphere: "Spring orbit",
   GlassMorph: "Shape shift",
@@ -81,6 +85,10 @@ export function initial(id: string, colors: string) {
     segments: 1,
     ...(
       {
+        ParticleGalaxy: { material: "Neon" },
+        DigitalTerrain: { material: "Neon", wireframe: true, bloom: 0.18 },
+        InfinityTunnel: { material: "Neon", bloom: 0.38, transmission: 0.35 },
+        MagneticField: { material: "Neon", bloom: 0.35 },
         DNAHelix: {
           material: "Iridescent",
           transmission: 0.42,
@@ -103,6 +111,8 @@ export function initial(id: string, colors: string) {
         string,
         Partial<{
           material: string;
+          wireframe: boolean;
+          bloom: number;
           roughness: number;
           metalness: number;
           transmission: number;
