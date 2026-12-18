@@ -1,31 +1,53 @@
-﻿import { useMemo } from "react";
+﻿import { useEffect, useRef, type MutableRefObject } from "react";
 import type { Entry } from "../library/catalog";
 import type { Design } from "../library/model";
-import { Viewport } from "../library/Viewport";
+import { mount } from "../library/engine";
+import type { Settings } from "../library/settings";
 const models = import.meta.glob<Design>("../designs/*.ts", { eager: true });
+export type Handle = ReturnType<typeof mount>;
 export default function Live({
   item,
-  colors,
+  options,
+  apiRef,
 }: {
   item: Entry;
-  colors: string;
+  options: Settings;
+  apiRef?: MutableRefObject<Handle | null>;
 }) {
-  const design = useMemo(
-    () => ({
-      ...models["../designs/" + item.id + ".ts"],
-      palette: colors.split(" "),
-    }),
-    [item, colors],
-  );
+  const host = useRef<HTMLDivElement>(null),
+    instance = useRef<Handle | null>(null);
+  const current = useRef(options);
+  useEffect(() => {
+    current.current = options;
+    instance.current?.update(options);
+  }, [options]);
+  useEffect(() => {
+    const el = host.current!;
+    let app: Handle;
+    try {
+      app = mount(
+        el,
+        models["../designs/" + item.id + ".ts"],
+        item.id,
+        current.current,
+      );
+    } catch (error) {
+      console.error(error);
+      el.dataset.failed = "true";
+      return;
+    }
+    instance.current = app;
+    if (apiRef) apiRef.current = app;
+    return () => {
+      instance.current = null;
+      if (apiRef) apiRef.current = null;
+      app.dispose();
+    };
+  }, [item, apiRef, options.segments]);
   return (
-    <Viewport
-      design={design}
-      fallback={
-        <>
-          <img src={item.image} alt={item.name} />
-          Static preview · WebGL unavailable
-        </>
-      }
-    />
+    <div ref={host} className="render">
+      <img src={item.image} alt={item.name} />
+      <small>Static preview · WebGL unavailable</small>
+    </div>
   );
 }

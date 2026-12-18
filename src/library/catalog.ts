@@ -1,12 +1,26 @@
-import { originalColors } from "./finishes";
-import model from "./model.ts?raw";
-import viewport from "./Viewport.tsx?raw";
-import { assemble } from "./assemble";
-const shapes = import.meta.glob<string>("../designs/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+﻿import { originalColors } from "./finishes";
+import { assemble, type Format } from "./assemble";
+import { initial, signatures, type Settings } from "./settings";
+const typed = import.meta.glob<string>(
+  [
+    "../designs/*.ts",
+    "./model.ts",
+    "./settings.ts",
+    "./engine.ts",
+    "./motion.ts",
+  ],
+  { query: "?raw", import: "default", eager: true },
+);
+const plain = import.meta.glob<string>(
+  [
+    "../designs/*.ts",
+    "./model.ts",
+    "./settings.ts",
+    "./engine.ts",
+    "./motion.ts",
+  ],
+  { query: "?portable", import: "default", eager: true },
+);
 const entries = [
   ["LiquidMetal", "Organic", "Mercury"],
   ["PearlShell", "Organic", "Pearl"],
@@ -21,17 +35,39 @@ const entries = [
   ["IceCube", "Geometric", "Chrome"],
   ["Ribbon", "Abstract", "Glossy"],
 ];
-export const catalog = entries.map(([id, category, finish]) => ({
-  id,
-  name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
-  colors: originalColors(shapes["../designs/" + id + ".ts"]),
-  category,
-  finish,
-  image: import.meta.env.BASE_URL + "previews/" + id + ".png",
-  code: () => assemble(id, model, viewport, shapes["../designs/" + id + ".ts"]),
-}));
+export const catalog = entries.map(([id, category, finish]) => {
+  const path = "../designs/" + id + ".ts";
+  const colors = originalColors(typed[path]);
+  const defaults = initial(id, colors);
+  return {
+    id,
+    category,
+    finish,
+    colors,
+    defaults,
+    signature: signatures[id],
+    name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
+    image: import.meta.env.BASE_URL + "previews/" + id + ".png",
+    code: (
+      options: Settings = defaults,
+      format: Format = "React",
+      js = false,
+    ) => {
+      const source = js ? plain : typed;
+      return assemble(
+        id,
+        [path, "./settings.ts", "./model.ts", "./motion.ts", "./engine.ts"].map(
+          (file) => source[file],
+        ),
+        options,
+        format,
+        js,
+      );
+    },
+  };
+});
 export type Entry = (typeof catalog)[number];
 export const categories = [
   "All designs",
-  ...new Set(catalog.map((item) => item.category)),
+  ...new Set(catalog.map((i) => i.category)),
 ];

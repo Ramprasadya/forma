@@ -28,7 +28,11 @@ export default function App() {
     [search, query] = useState(""),
     [compact, density] = useState(false),
     [sort, order] = useState("Featured");
-  const [modal, open] = useState<Entry | null | undefined>();
+  const [modal, open] = useState<Entry | null | undefined>(() =>
+    catalog.find(
+      (i) => i.id === new URLSearchParams(location.hash.slice(1)).get("design"),
+    ),
+  );
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -193,8 +197,16 @@ export default function App() {
         )}
       </main>
       {modal !== undefined && (
-        <Inspector item={modal} close={() => open(undefined)} />
+        <Inspector
+          item={modal}
+          close={() => {
+            history.replaceState(null, "", location.href.split("#")[0]);
+            open(undefined);
+          }}
+        />
       )}
     </>
   );
 }
+
+import "./editor.css";

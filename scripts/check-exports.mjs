@@ -1,5 +1,7 @@
-﻿import { originalColors, finishes } from "../src/library/finishes.ts";
-import { assemble } from "../src/library/assemble.ts";
+﻿import { assemble } from "../src/library/assemble.ts";
+import { initial } from "../src/library/settings.ts";
+import { originalColors } from "../src/library/finishes.ts";
+import { stripTypeScriptTypes } from "node:module";
 import {
   readFileSync,
   readdirSync,
@@ -8,28 +10,35 @@ import {
   rmSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
-const read = (path) => readFileSync(path, "utf8");
+const read = (p) => readFileSync(p, "utf8");
 const dir = mkdtempSync("./.check-");
 try {
-  const files = readdirSync("src/designs")
-    .filter((file) => file.endsWith(".ts"))
-    .flatMap((file) => {
-      const shape = read("src/designs/" + file);
-      const base = originalColors(shape);
-      return [base, ...finishes.map((f) => f.colors)].map((colors, i) => {
-        const path = dir + "/" + i + file + "x";
-        writeFileSync(
-          path,
-          assemble(
-            file.slice(0, -3),
-            read("src/library/model.ts"),
-            read("src/library/Viewport.tsx"),
-            shape.replace(base, colors),
-          ),
+  const files = [];
+  for (const file of readdirSync("src/designs")) {
+    const id = file.slice(0, -3);
+    const shape = read("src/designs/" + file);
+    const sources = [
+      shape,
+      ...["settings", "model", "motion", "engine"].map((name) =>
+        read("src/library/" + name + ".ts"),
+      ),
+    ];
+    for (const format of ["React", "Next.js", "Vanilla", "React Three Fiber"]) {
+      for (const js of [true, false]) {
+        const code = assemble(
+          id,
+          js ? sources.map((s) => stripTypeScriptTypes(s)) : sources,
+          initial(id, originalColors(shape)),
+          format,
+          js,
         );
-        return path;
-      });
-    });
+        if (code.includes('from "./')) throw Error("Unresolved local module");
+        const path = dir + "/" + files.length + (js ? ".js" : ".ts");
+        writeFileSync(path, code);
+        files.push(path);
+      }
+    }
+  }
   execFileSync(
     process.execPath,
     [
@@ -37,8 +46,7 @@ try {
       "--ignoreConfig",
       "--noEmit",
       "--strict",
-      "--jsx",
-      "react-jsx",
+      "--allowJs",
       "--module",
       "esnext",
       "--moduleResolution",
@@ -48,7 +56,7 @@ try {
     ],
     { stdio: "inherit" },
   );
-  console.log(files.length + " standalone components passed");
+  console.log(files.length + " exports checked");
 } finally {
   rmSync(dir, { recursive: true });
 }
