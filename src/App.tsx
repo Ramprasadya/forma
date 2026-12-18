@@ -12,6 +12,15 @@ import { catalog, categories, type Entry } from "./library/catalog";
 import { Inspector } from "./components/Inspector";
 import { Card } from "./components/Card";
 import "./App.css";
+import { Gallery } from "./backgrounds/Gallery";
+import { Extras } from "./components/Extras";
+const sections = [
+  "3D Elements",
+  "Backgrounds",
+  "Text Effects",
+  "Loaders",
+  "Favorites",
+];
 const key = "forma.saved";
 function readSaved(): string[] {
   try {
@@ -23,7 +32,22 @@ function readSaved(): string[] {
 }
 export default function App() {
   const [saved, setSaved] = useState(readSaved),
-    [onlySaved, filterSaved] = useState(false);
+    [tab, setTab] = useState(() =>
+      location.hash === "#backgrounds" ? "Backgrounds" : "3D Elements",
+    );
+  const onlySaved = tab === "Favorites",
+    gallery = tab === "Backgrounds";
+  const updateTab = (name: string) => {
+    setTab(name);
+    history.replaceState(
+      null,
+      "",
+      location.pathname +
+        location.search +
+        (name === "Backgrounds" ? "#backgrounds" : ""),
+    );
+    navigate();
+  };
   const [category, select] = useState(categories[0]),
     [search, query] = useState(""),
     [compact, density] = useState(false),
@@ -42,6 +66,7 @@ export default function App() {
     function shortcut(e: KeyboardEvent) {
       if (
         e.key === "/" &&
+        !document.querySelector("dialog[open]") &&
         modal === undefined &&
         document.activeElement !== input.current
       ) {
@@ -63,8 +88,7 @@ export default function App() {
       /* Private storage may be unavailable. */
     }
   }
-  function navigate(value: boolean) {
-    filterSaved(value);
+  function navigate() {
     setFinish("");
     setMotion("");
     query("");
@@ -89,25 +113,24 @@ export default function App() {
     <>
       <header>
         <nav>
-          <button className="brand" onClick={() => navigate(false)}>
+          <button className="brand" onClick={() => updateTab(sections[0])}>
             <img src="/mark.svg" alt="" />
             Forma
           </button>
-          <button
-            className="tab"
-            aria-pressed={!onlySaved}
-            onClick={() => navigate(false)}
-          >
-            Library
-          </button>
-          <button
-            className="tab"
-            aria-pressed={onlySaved}
-            onClick={() => navigate(true)}
-          >
-            <Bookmark />
-            Saved{saved.length ? " " + saved.length : ""}
-          </button>
+          <div className="tabs">
+            {sections.map((name) => (
+              <button
+                key={name}
+                className="tab"
+                aria-pressed={tab === name}
+                onClick={() => updateTab(name)}
+              >
+                {name === "Favorites" && <Bookmark />}
+                {name}
+                {name === "Favorites" && saved.length ? " " + saved.length : ""}
+              </button>
+            ))}
+          </div>
           <label className="search">
             <Search />
             <input
@@ -132,113 +155,141 @@ export default function App() {
         </nav>
       </header>
       <main>
-        <h1>
-          {onlySaved ? "Saved designs" : "3D Library"}
-          <em>.</em>
-        </h1>
-        <p>
-          {onlySaved
-            ? "Your bookmarked designs on this device."
-            : "Explore interactive 3D components. Copy the code and drop it into your React app."}
-        </p>
-        <div className="filters">
-          <div className="choices">
-            {categories.map((c) => (
-              <button
-                key={c}
-                aria-pressed={c === category}
-                onClick={() => select(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <label className="sort">
-            <select
-              aria-label="Sort designs"
-              value={sort}
-              onChange={(e) => order(e.target.value)}
-            >
-              {["Featured", "Name A–Z", "Name Z–A"].map((v) => (
-                <option key={v}>{v}</option>
+        {(tab === sections[0] || onlySaved) && (
+          <>
+            <h1>
+              {onlySaved ? "Favorites" : "3D Elements"}
+              <em>.</em>
+            </h1>
+            <p>
+              {onlySaved
+                ? "Your bookmarked designs on this device."
+                : "Explore interactive 3D components. Copy the code and drop it into your React app."}
+            </p>
+            {!onlySaved && (
+              <>
+                <div className="filters">
+                  <div className="choices">
+                    {categories.map((c) => (
+                      <button
+                        key={c}
+                        aria-pressed={c === category}
+                        onClick={() => select(c)}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="sort">
+                    <select
+                      aria-label="Sort designs"
+                      value={sort}
+                      onChange={(e) => order(e.target.value)}
+                    >
+                      {["Featured", "Name A–Z", "Name Z–A"].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                    <ChevronDown />
+                  </label>
+                  <div className="density">
+                    <button
+                      aria-label="Large grid"
+                      aria-pressed={!compact}
+                      onClick={() => density(false)}
+                    >
+                      <LayoutGrid />
+                    </button>
+                    <button
+                      aria-label="Compact grid"
+                      aria-pressed={compact}
+                      onClick={() => density(true)}
+                    >
+                      <Grid3X3 />
+                    </button>
+                  </div>
+                </div>
+                <div className="browse">
+                  {(["Material", "Motion"] as const).map((label, i) => (
+                    <select
+                      key={label}
+                      aria-label={label}
+                      value={i ? motion : finish}
+                      onChange={(e) =>
+                        (i ? setMotion : setFinish)(e.target.value)
+                      }
+                    >
+                      <option value="">All {i ? "motions" : "finishes"}</option>
+                      {[
+                        ...new Set(
+                          catalog.map((item) =>
+                            i ? item.signature : item.finish,
+                          ),
+                        ),
+                      ]
+                        .sort()
+                        .map((name) => (
+                          <option key={name}>{name}</option>
+                        ))}
+                    </select>
+                  ))}
+                  <button onClick={() => pause(!paused)}>
+                    {paused ? "Play all" : "Pause all"}
+                  </button>
+                </div>
+              </>
+            )}
+            <div className={compact ? "grid compact" : "grid"}>
+              {results.map((item) => (
+                <Card
+                  key={item.id}
+                  paused={paused || modal !== undefined}
+                  active={active === item.id && modal === undefined}
+                  activate={(on) => {
+                    setActive(on ? item.id : "");
+                    if (on) pause(false);
+                  }}
+                  item={item}
+                  saved={saved.includes(item.id)}
+                  toggle={() => toggle(item.id)}
+                  open={() => open(item)}
+                />
               ))}
-            </select>
-            <ChevronDown />
-          </label>
-          <div className="density">
-            <button
-              aria-label="Large grid"
-              aria-pressed={!compact}
-              onClick={() => density(false)}
-            >
-              <LayoutGrid />
-            </button>
-            <button
-              aria-label="Compact grid"
-              aria-pressed={compact}
-              onClick={() => density(true)}
-            >
-              <Grid3X3 />
-            </button>
-          </div>
-        </div>
-        <div className="browse">
-          {(["Material", "Motion"] as const).map((label, i) => (
-            <select
-              key={label}
-              aria-label={label}
-              value={i ? motion : finish}
-              onChange={(e) => (i ? setMotion : setFinish)(e.target.value)}
-            >
-              <option value="">All {i ? "motions" : "finishes"}</option>
-              {[
-                ...new Set(
-                  catalog.map((item) => (i ? item.signature : item.finish)),
-                ),
-              ]
-                .sort()
-                .map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-            </select>
-          ))}
-          <button onClick={() => pause(!paused)}>
-            {paused ? "Play all" : "Pause all"}
-          </button>
-        </div>
-        <div className={compact ? "grid compact" : "grid"}>
-          {results.map((item) => (
-            <Card
-              key={item.id}
-              paused={paused || modal !== undefined}
-              active={active === item.id && modal === undefined}
-              activate={(on) => {
-                setActive(on ? item.id : "");
-                if (on) pause(false);
-              }}
-              item={item}
-              saved={saved.includes(item.id)}
-              toggle={() => toggle(item.id)}
-              open={() => open(item)}
-            />
-          ))}
-        </div>
-        {!results.length && (
-          <div className="empty">
-            <h2>
-              {onlySaved && !saved.length
-                ? "No saved designs yet"
-                : "No matching designs"}
-            </h2>
-            <button onClick={() => navigate(false)}>Browse all designs</button>
-          </div>
+            </div>
+            {!results.length && (!onlySaved || !saved.length) && (
+              <div className="empty">
+                <h2>
+                  {onlySaved && !saved.length
+                    ? "No saved designs yet"
+                    : "No matching designs"}
+                </h2>
+                <button onClick={() => updateTab(sections[0])}>
+                  Browse all designs
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {(gallery || onlySaved) && (
+          <Gallery
+            key={tab}
+            favorites={onlySaved}
+            saved={saved}
+            query={search}
+            toggle={toggle}
+            suspended={modal !== undefined}
+          />
+        )}
+        {!gallery && tab !== sections[0] && (
+          <Extras tab={tab} saved={saved} query={search} toggle={toggle} />
         )}
       </main>
       {modal !== undefined && (
         <Inspector
           item={modal}
           close={() => {
-            history.replaceState(null, "", location.href.split("#")[0]);
+            if (location.hash.startsWith("#design="))
+              history.replaceState(null, "", location.href.split("#")[0]);
             open(undefined);
           }}
         />

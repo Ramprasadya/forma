@@ -20,6 +20,9 @@ export function Surface({
   const host = useRef<HTMLDivElement>(null),
     layer = useRef<HTMLDivElement>(null);
   const settings = { ...defaults, ...overrides };
+  settings.colors = defaults.colors.map(
+    (value, i) => overrides.colors?.[i] ?? value,
+  );
   const latest = useRef({ settings, paused, onPerformance });
   const refresh = useRef(() => {});
   useEffect(() => {
@@ -97,6 +100,10 @@ export function Surface({
         canvas.width = W;
         canvas.height = H;
       }
+      if (!o.interactive || reduced.matches) {
+        tx = ty = 0.5;
+        target = 0;
+      }
       const smooth = fixed ? 1 : 1 - Math.exp(-dt * 8);
       x += (tx - x) * smooth;
       y += (ty - y) * smooth;
@@ -116,7 +123,9 @@ export function Surface({
       };
       effect?.draw(state);
       if (!since) since = now;
-      if (++frames && now - since >= 1000) {
+      if (fixed) onPerformance?.(0);
+      frames++;
+      if (!fixed && now - since >= 1000) {
         onPerformance?.(
           fixed ? 0 : Math.round((frames * 1000) / (now - since)),
         );
@@ -145,6 +154,13 @@ export function Surface({
     el.addEventListener(
       "pointermove",
       (e) => {
+        if (
+          !latest.current.settings.interactive ||
+          latest.current.paused ||
+          reduced.matches ||
+          (!latest.current.settings.mobile && mobile.matches)
+        )
+          return;
         const b = el.getBoundingClientRect();
         tx = (e.clientX - b.left) / b.width;
         ty = (e.clientY - b.top) / b.height;

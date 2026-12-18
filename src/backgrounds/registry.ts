@@ -16,8 +16,7 @@ const entries = [
   ["OceanWaves", "Particles Waves Interactive", "3c5aff 00dbea 96f8ff"],
   ["LiquidGradient", "Shaders Interactive", "24116c f44080 7733eb"],
   ["DigitalGrid", "Geometric Interactive", "39ffb1 68ffbe 178c70"],
-];
-entries.push(
+
   ["WarpSpeed", "Space Particles Interactive", "5c73fc e6f8ff 9b70ff"],
   ["FloatingGeometry", "Geometric Interactive", "9c75ff 42e3d0 6e8bff"],
   ["DotMatrix", "Minimal Geometric Interactive", "baff65 5eedbe 3994ff"],
@@ -27,7 +26,7 @@ entries.push(
   ["NeuralNetwork", "Particles Geometric Interactive", "5989fc 50ffcf bc73ff"],
   ["BlackHole", "Space Shaders Interactive", "ff7d35 ffd58b 814bfb"],
   ["MeshGradient", "Minimal Shaders", "ff5c96 512acc 41bdfa"],
-);
+];
 export const backgrounds = entries.map(([id, tags, colors]) => {
   const defaults: Options = {
     colors: colors.split(" ").map((c) => "#" + c),

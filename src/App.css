@@ -1,10 +1,10 @@
 ﻿.grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
 }
 .compact {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 article {
@@ -24,9 +24,11 @@ article:hover {
   position: relative;
 }
 .art {
+  align-items: center;
+  justify-content: center;
   display: flex;
   width: 100%;
-  height: clamp(235px, 20vw, 310px);
+  aspect-ratio: 3/2;
   overflow: hidden;
 }
 .art:before {
@@ -63,7 +65,8 @@ article:hover {
 }
 .caption {
   border-top: 1px solid #ffffff0d;
-  padding: 17px 19px;
+  flex-wrap: wrap;
+  padding: 14px;
   justify-content: space-between;
   gap: 5px;
 }
