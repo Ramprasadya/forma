@@ -1,20 +1,55 @@
 ﻿# Forma
 
-An interactive library of 22 procedural Three.js designs and 15 animated backgrounds. The gallery shows lightweight posters, with one on-demand WebGL preview. Open a design for the full editor. Bookmarks stay on this device. Share links encode the editor settings in the URL fragment.
+Forma is a visual library for React developers. Customize 22 procedural Three.js designs, 15 animated backgrounds and 16 reusable UI effects. Copy a single component or compose a complete hero section.
 
-## Develop
+<p align="center">
+  <img src="public/previews/PrismKnot.png" width="30%" alt="Prism Knot">
+  <img src="public/previews/PearlShell.png" width="30%" alt="Pearl Shell">
+  <img src="public/previews/GravitySphere.png" width="30%" alt="Gravity Sphere">
+</p>
 
-Use Node 24+ with npm. Run npm ci and npm run dev. The Vite plugin uses Node's TypeScript stripping API for JavaScript source exports.
+## Run locally
 
-- npm run build checks TypeScript and creates the production site.
-- npm run lint checks the codebase.
-- npm test exercises transforms and compiles all framework and language exports.
-- npm run thumbnails regenerates the static posters.
-- npm run library creates a local tarball with React components and declarations. No publication is required.
+Use Node.js 24 or later with npm. The Vite plugin uses Node's TypeScript stripping API to generate JavaScript exports.
+
+```sh
+git clone https://github.com/Ramprasadya/forma.git
+cd forma
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+| Workspace | What to try |
+| --- | --- |
+| Components | Open Prism Knot, adjust its material and motion, then switch to Code. |
+| Backgrounds | Preview an effect behind text and customize its colors. |
+| Playground | Layer backgrounds and compare render rates at different widths. |
+| Hero Builder | Combine a scene with a heading and call to action. |
+| Favorites | Return to bookmarks saved in this browser. |
+
+## Development commands
+
+- `npm run preview` serves the production build locally after `npm run build`.
+- `npm run build` checks TypeScript and creates the production site.
+- `npm run lint` checks the codebase.
+- `npm test` exercises transforms and compiles all framework and language exports.
+- `npm run thumbnails` regenerates the static posters.
+- `npm run library` creates a local tarball with React components and declarations. No publication is required.
 
 ## Use a component
 
-Install three and the matching @types/three in a React TypeScript project. Either download a component from the Code tab or install the generated tarball with npm install ./forma-3d-components-0.3.0.tgz.
+**Copy the source** from the Code tab and follow the dependency instructions for your selected format. Standalone React backgrounds and UI effects only need React. For a TypeScript 3D component, install `three` and `@types/three`.
+
+**To use named imports**, run `npm run library` in this repository. Copy the generated archive into your React project's root and run these commands there.
+
+```sh
+npm install ./forma-3d-components-0.3.0.tgz three@^0.187.0
+npm install -D @types/three@^0.187.0
+```
+
+Give the component a parent with a defined height so the canvas has room to render.
 
 ```tsx
 import { PrismKnot } from 'forma-3d-components'
@@ -69,5 +104,8 @@ The Performance panel reports render rates by canvas. Three.js values come from 
 - src/designs contains procedural builders. Each exports a nine-stop palette and build function. Register new designs in src/library/catalog.ts and give them a signature in settings.ts and motion.ts.
 - src/library/model.ts handles framing and offline shading. engine.ts manages the renderer, interaction, materials, instancing and cleanup.
 - src/library/assemble.ts combines source modules into portable exports. Keep local imports relative and external imports limited to documented dependencies.
+- [Backgrounds](src/backgrounds) contains the renderer registry, canvas helpers and export templates.
+- [UI effects](src/effects) contains standalone React components shown in [EffectGallery](src/components/EffectGallery.tsx).
+- [Studio](src/studio) contains scene composition, undo and redo history, performance metrics and code generation.
 - src/components contains the gallery and playground controls. src/editor.css contains the responsive workspace layout.
 - scripts contains geometry tests, export validation, thumbnail generation and package assembly.
