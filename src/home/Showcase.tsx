@@ -8,7 +8,7 @@ import { renderer } from "../backgrounds/effects/AuroraFlow";
 
 export const Live = lazy(() => import("../components/Live"));
 
-const objects = ["PrismKnot", "GlassStack", "Bloom", "IceCube"].map(design);
+const objects = ["Bloom", "GlassStack", "PrismKnot", "IceCube"].map(design);
 const aurora = backgrounds.find(item => item.id === "AuroraFlow")!;
 type Navigation = { go: (page: string) => void };
 
